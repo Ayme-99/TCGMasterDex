@@ -28,17 +28,21 @@ class _SearchScreenState extends State<SearchScreen> {
   Future<void> _searchCards() async {
     print('🔍 Buscando: ${widget.query}');
 
+    if (!mounted) return; // <- AÑADE ESTA LÍNEA
+
     setState(() {
       _isLoading = true;
       _error = null;
     });
 
     try {
-      final response = await _apiService.searchCards(query: widget.query);
-      print('📦 Respuesta completa: $response');
+      final response = await _apiService.smartSearch(query: widget.query);
+      print('📦 Respuesta completa');
 
       final List<dynamic> cardsJson = response['data'] ?? [];
       print('📊 Número de cartas encontradas: ${cardsJson.length}');
+
+      if (!mounted) return; // <- AÑADE ESTA LÍNEA
 
       setState(() {
         _cards = cardsJson.map((json) => PokemonCard.fromJson(json)).toList();
@@ -48,6 +52,9 @@ class _SearchScreenState extends State<SearchScreen> {
       print('✅ Cartas procesadas: ${_cards.length}');
     } catch (e) {
       print('❌ Error: $e');
+
+      if (!mounted) return; // <- AÑADE ESTA LÍNEA
+
       setState(() {
         _error = e.toString();
         _isLoading = false;
@@ -67,27 +74,43 @@ class _SearchScreenState extends State<SearchScreen> {
             const CircularProgressIndicator(),
             const SizedBox(height: 16),
             Text('Buscando ${widget.query}...'),
+            const SizedBox(height: 8),
+            Text(
+              'La API puede tardar unos segundos',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
           ],
         ),
       )
           : _error != null
           ? Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.error_outline, size: 48, color: Colors.red),
-            const SizedBox(height: 16),
-            Text('Error: $_error', textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: _searchCards,
-              child: const Text('Reintentar'),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.cloud_off, size: 64, color: Colors.grey),
+              const SizedBox(height: 16),
+              const Text(
+                'Servidor no disponible',
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'La API de PokémonTCG está experimentando problemas.',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 24),
+              ElevatedButton.icon(
+                onPressed: _searchCards,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Reintentar'),
+              ),
+            ],
+          ),
         ),
       )
-          : _cards.isEmpty
-          ? const Center(child: Text('No se encontraron cartas'))
           : GridView.builder(
         padding: const EdgeInsets.all(8),
         gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(

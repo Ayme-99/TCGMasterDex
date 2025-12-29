@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../config/constants.dart';
@@ -15,11 +16,17 @@ class PokemonTCGService {
   Future<Map<String, dynamic>> searchCards({
     required String query,
     int page = 1,
-    int? pageSize = ApiConstants.defaultPageSize,
+    int? pageSize,
   }) async {
     try {
-      final uri = Uri.parse('$_baseUrl/cards').replace(queryParameters: {
-        'q': 'name:$query*',
+      // Limpia y normaliza la query
+      String cleanQuery = query.trim();
+
+      // Reemplaza caracteres problemáticos
+      cleanQuery = cleanQuery.replaceAll('.', '');
+
+      final uri = Uri.parse('${ApiConstants.baseUrl}/cards').replace(queryParameters: {
+        'q': 'name:"$cleanQuery"', // <- Cambia a búsqueda exacta entre comillas
         'page': page.toString(),
         'pageSize': (pageSize ?? ApiConstants.defaultPageSize).toString(),
       });
@@ -30,13 +37,109 @@ class PokemonTCGService {
       ).timeout(ApiConstants.requestTimeout);
 
       if (response.statusCode == 200) {
-        return json.decode(response.body);
+        final result = json.decode(response.body);
+
+        // Si no hay resultados con búsqueda exacta, intenta wildcard
+        if (result['data'].isEmpty) {
+          final wildcardUri = Uri.parse('${ApiConstants.baseUrl}/cards').replace(queryParameters: {
+            'q': 'name:$cleanQuery*',
+            'page': page.toString(),
+            'pageSize': (pageSize ?? ApiConstants.defaultPageSize).toString(),
+          });
+
+          final wildcardResponse = await http.get(
+            wildcardUri,
+            headers: _headers,
+          ).timeout(ApiConstants.requestTimeout);
+
+          if (wildcardResponse.statusCode == 200) {
+            return json.decode(wildcardResponse.body);
+          }
+        }
+
+        return result;
       } else {
         throw Exception('Error ${response.statusCode}: ${response.body}');
       }
     } catch (e) {
       throw Exception('Error de conexión: $e');
     }
+  }
+
+  //Búsqueda de cartas
+  Future<Map<String, dynamic>> smartSearch({
+    required String query,
+    int page = 1,
+    int? pageSize,
+    int maxRetries = 2,
+  }) async {
+    int attempt = 0;
+
+    while (attempt < maxRetries) {
+      try {
+        String cleanQuery = query.trim().replaceAll('.', '');
+
+        print('🔄 Intento ${attempt + 1}/$maxRetries');
+
+        // Intenta primero búsqueda exacta (más rápida)
+        final exactUri = Uri.parse('${ApiConstants.baseUrl}/cards').replace(queryParameters: {
+          'q': 'name:"$cleanQuery"',
+          'page': page.toString(),
+          'pageSize': (pageSize ?? ApiConstants.defaultPageSize).toString(),
+        });
+
+        try {
+          final exactResponse = await http.get(
+            exactUri,
+            headers: _headers,
+          ).timeout(const Duration(seconds: 10));
+
+          if (exactResponse.statusCode == 200) {
+            final result = json.decode(exactResponse.body);
+            if (result['data'].isNotEmpty) {
+              print('✅ Búsqueda exacta exitosa');
+              return result;
+            }
+          }
+        } catch (_) {
+          print('⚠️ Búsqueda exacta falló, intentando wildcard...');
+        }
+
+        // Si no hubo resultados, intenta wildcard
+        final wildcardUri = Uri.parse('${ApiConstants.baseUrl}/cards').replace(queryParameters: {
+          'q': 'name:$cleanQuery*',
+          'page': page.toString(),
+          'pageSize': (pageSize ?? ApiConstants.defaultPageSize).toString(),
+        });
+
+        final wildcardResponse = await http.get(
+          wildcardUri,
+          headers: _headers,
+        ).timeout(const Duration(seconds: 15));
+
+        if (wildcardResponse.statusCode == 200) {
+          print('✅ Búsqueda wildcard exitosa');
+          return json.decode(wildcardResponse.body);
+        } else if (wildcardResponse.statusCode == 504) {
+          throw TimeoutException('Gateway timeout');
+        } else {
+          throw Exception('Error ${wildcardResponse.statusCode}');
+        }
+
+      } on TimeoutException catch (e) {
+        attempt++;
+        if (attempt >= maxRetries) {
+          throw Exception('La API de PokémonTCG no responde. Intenta de nuevo en unos minutos.');
+        }
+        print('⏱️ Timeout, reintentando...');
+        await Future.delayed(Duration(seconds: 2 * attempt)); // Espera progresiva
+
+      } catch (e) {
+        throw Exception('Error de conexión: $e');
+      }
+    }
+
+    throw Exception('No se pudo conectar después de $maxRetries intentos');
   }
 
   // Obtener carta específica por ID
