@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:tcgmasterdex/screens/card_detail_screen.dart';
+import 'package:tcgmasterdex/widgets/pokemon_card.dart';
 import '../services/api_service.dart';
-import '../widgets/pokemon_card.dart';
+import '../models/inventory_card.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:tcgmasterdex/config/constants.dart';
 
@@ -127,8 +129,12 @@ class _SearchScreenState extends State<SearchScreen> {
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () {
-                // TODO: Mostrar detalles de la carta
-                print('Card tapped: ${card.name}');
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => CardDetailScreen(card: card),
+                  ),
+                );
               },
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -136,7 +142,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   Expanded(
                     child: Center(
                       child: Padding(
-                        padding:  EdgeInsets.fromLTRB(0,16.0, 0, 0),
+                        padding: EdgeInsets.fromLTRB(0,16.0, 0, 0),
                         child: CachedNetworkImage(
                           imageUrl: card.imageUrl,
                           fit: BoxFit.contain,

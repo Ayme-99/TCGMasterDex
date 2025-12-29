@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:tcgmasterdex/screens/screens_placeholders/collection_screen.dart';
-import 'package:tcgmasterdex/screens/screens_placeholders/search_screen_placeholder.dart' hide SearchScreen;
-import 'package:tcgmasterdex/screens/screens_placeholders/stats_screen.dart';
+import 'package:tcgmasterdex/screens/collection_screen.dart';
+import 'package:tcgmasterdex/screens/screens_placeholders/stats_screen_placeholder.dart';
 import 'search_screen.dart';
-import 'collection_screen.dart';
-import 'stats_screen.dart';
+import 'stats_screen.dart'; //TODO
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
