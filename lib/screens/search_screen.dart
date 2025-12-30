@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
-import '../services/api_service.dart';
+import 'package:tcgmasterdex/config/constants.dart';
+import 'package:tcgmasterdex/screens/card_detail_screen.dart';
+import 'package:tcgmasterdex/services/api_service.dart';
+import 'package:tcgmasterdex/widgets/cards/card_grid_item.dart';
+import 'package:tcgmasterdex/widgets/common/empty_state.dart';
+import 'package:tcgmasterdex/widgets/common/error_display.dart';
+import 'package:tcgmasterdex/widgets/common/loading_indicator.dart';
+import 'package:tcgmasterdex/widgets/dialogs/sort_bottom_sheet.dart';
 import 'package:tcgmasterdex/widgets/pokemon_card.dart';
-import '../config/constants.dart';
-import 'card_detail_screen.dart';
+
 
 enum SearchSortOption {
   nameAsc,
@@ -190,32 +195,11 @@ class _SearchScreenState extends State<SearchScreen> {
   void _showSortOptions() {
     showModalBottomSheet(
       context: context,
-      builder: (context) => Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Padding(
-            padding: EdgeInsets.all(16.0),
-            child: Text(
-              'Ordenar por',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-          ),
-          ...SearchSortOption.values.map((option) => ListTile(
-            leading: Icon(
-              _currentSort == option ? Icons.check : Icons.sort,
-              color: _currentSort == option
-                  ? Theme.of(context).colorScheme.primary
-                  : null,
-            ),
-            title: Text(_getSortLabel(option)),
-            selected: _currentSort == option,
-            onTap: () {
-              setState(() => _currentSort = option);
-              Navigator.pop(context);
-            },
-          )),
-          const SizedBox(height: 16),
-        ],
+      builder: (context) => SortBottomSheet<SearchSortOption>(
+        currentSort: _currentSort,
+        options: SearchSortOption.values,
+        getLabel: _getSortLabel,
+        onSelected: (option) => setState(() => _currentSort = option),
       ),
     );
   }
@@ -233,52 +217,21 @@ class _SearchScreenState extends State<SearchScreen> {
         ],
       ),
       body: _isLoading
-          ? Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const CircularProgressIndicator(),
-            const SizedBox(height: 16),
-            Text('Buscando ${widget.query}...'),
-            const SizedBox(height: 8),
-            Text(
-              'La API puede tardar unos segundos',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
-        ),
+          ? LoadingIndicator(
+        message: 'Buscando ${widget.query}...\nLa API puede tardar unos segundos',
       )
           : _error != null
-          ? Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.cloud_off, size: 64, color: Colors.grey),
-              const SizedBox(height: 16),
-              const Text(
-                'Servidor no disponible',
-                style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'La API de PokémonTCG está experimentando problemas.',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: 24),
-              ElevatedButton.icon(
-                onPressed: _searchCards,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Reintentar'),
-              ),
-            ],
-          ),
-        ),
+          ? ErrorDisplay(
+        title: 'Servidor no disponible',
+        message: 'La API de PokémonTCG está experimentando problemas.',
+        onRetry: _searchCards,
       )
           : _cards.isEmpty
-          ? const Center(child: Text('No se encontraron cartas'))
+          ? const EmptyState(
+        icon: Icons.search_off,
+        title: 'Sin resultados',
+        message: 'No se encontraron cartas',
+      )
           : Column(
         children: [
           // Indicador de ordenamiento y resultados
@@ -332,66 +285,16 @@ class _SearchScreenState extends State<SearchScreen> {
                 }
 
                 final card = sortedCards[index];
-                return Card(
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => CardDetailScreen(card: card),
-                        ),
-                      );
-                    },
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Center(
-                            child: Padding(
-                              padding: const EdgeInsets.fromLTRB(0, 16.0, 0, 0),
-                              child: CachedNetworkImage(
-                                imageUrl: card.imageUrl,
-                                fit: BoxFit.contain,
-                                placeholder: (context, url) =>
-                                const Center(child: CircularProgressIndicator()),
-                                errorWidget: (context, url, error) =>
-                                const Center(child: Icon(Icons.broken_image, size: 48)),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.all(8.0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                card.name,
-                                style: const TextStyle(fontWeight: FontWeight.bold),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              Text(
-                                '${card.setName} #${card.number}',
-                                style: Theme.of(context).textTheme.bodySmall,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              if (card.marketPrice != null)
-                                Text(
-                                  '${card.marketPrice!.toStringAsFixed(2)}€',
-                                  style: TextStyle(
-                                    color: Theme.of(context).colorScheme.primary,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                return CardGridItem(
+                  card: card,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => CardDetailScreen(card: card),
+                      ),
+                    );
+                  },
                 );
               },
             ),
