@@ -5,7 +5,7 @@ class ApiConstants {
   static const String baseUrl = 'https://api.pokemontcg.io/v2';
   static const String apiKey = 'e59277fd-63e2-438f-9f52-c8e80090ce2c';
   static const int defaultPageSize = 20;
-  static const Duration requestTimeout = Duration(seconds: 20); // <- Cambia de 10 a 20
+  static const Duration requestTimeout = Duration(seconds: 20);
 }
 
 // App Configuration
@@ -15,8 +15,8 @@ class AppConstants {
   static const String currency = '€';
 
   // Grid Configuration
-  static const int gridCrossAxisCount = 2;
-  static const double gridChildAspectRatio = 0.7;
+  static const int gridCrossAxisCount = 3;
+  static const double gridChildAspectRatio = 0.65;
   static const double gridSpacing = 8.0;
 }
 

@@ -13,13 +13,114 @@ class CollectionScreen extends StatefulWidget {
   State<CollectionScreen> createState() => _CollectionScreenState();
 }
 
+enum SortOption {
+  nameAsc,
+  nameDesc,
+  priceAsc,
+  priceDesc,
+  dateNewest,
+  dateOldest,
+  setName,
+}
+
 class _CollectionScreenState extends State<CollectionScreen> {
+  SortOption _currentSort = SortOption.dateNewest;
+
   @override
   void initState() {
     super.initState();
-    // Cargar cartas al iniciar
     Future.microtask(() =>
         context.read<InventoryProvider>().loadCards()
+    );
+  }
+
+  List<InventoryCard> _sortCards(List<InventoryCard> cards) {
+    final sorted = List<InventoryCard>.from(cards);
+
+    switch (_currentSort) {
+      case SortOption.nameAsc:
+        sorted.sort((a, b) => a.cardData.name.compareTo(b.cardData.name));
+        break;
+      case SortOption.nameDesc:
+        sorted.sort((a, b) => b.cardData.name.compareTo(a.cardData.name));
+        break;
+      case SortOption.priceAsc:
+        sorted.sort((a, b) {
+          final priceA = a.cardData.marketPrice ?? 0;
+          final priceB = b.cardData.marketPrice ?? 0;
+          return priceA.compareTo(priceB);
+        });
+        break;
+      case SortOption.priceDesc:
+        sorted.sort((a, b) {
+          final priceA = a.cardData.marketPrice ?? 0;
+          final priceB = b.cardData.marketPrice ?? 0;
+          return priceB.compareTo(priceA);
+        });
+        break;
+      case SortOption.dateNewest:
+        sorted.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+        break;
+      case SortOption.dateOldest:
+        sorted.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+        break;
+      case SortOption.setName:
+        sorted.sort((a, b) => a.cardData.setName.compareTo(b.cardData.setName));
+        break;
+    }
+
+    return sorted;
+  }
+
+  String _getSortLabel(SortOption option) {
+    switch (option) {
+      case SortOption.nameAsc:
+        return 'Nombre (A-Z)';
+      case SortOption.nameDesc:
+        return 'Nombre (Z-A)';
+      case SortOption.priceAsc:
+        return 'Precio (menor a mayor)';
+      case SortOption.priceDesc:
+        return 'Precio (mayor a menor)';
+      case SortOption.dateNewest:
+        return 'Más recientes';
+      case SortOption.dateOldest:
+        return 'Más antiguos';
+      case SortOption.setName:
+        return 'Set';
+    }
+  }
+
+  void _showSortOptions() {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Padding(
+            padding: EdgeInsets.all(16.0),
+            child: Text(
+              'Ordenar por',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+          ),
+          ...SortOption.values.map((option) => ListTile(
+            leading: Icon(
+              _currentSort == option ? Icons.check : Icons.sort,
+              color: _currentSort == option
+                  ? Theme.of(context).colorScheme.primary
+                  : null,
+            ),
+            title: Text(_getSortLabel(option)),
+            selected: _currentSort == option,
+            onTap: () {
+              setState(() => _currentSort = option);
+              Navigator.pop(context);
+            },
+          )),
+          const SizedBox(height: 16),
+        ],
+      ),
     );
   }
 
@@ -29,6 +130,10 @@ class _CollectionScreenState extends State<CollectionScreen> {
       appBar: AppBar(
         title: const Text('Mi Inventario'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.sort),
+            onPressed: _showSortOptions,
+          ),
           IconButton(
             icon: const Icon(Icons.refresh),
             onPressed: () {
@@ -88,6 +193,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
             );
           }
 
+          // Ordenar las cartas
+          final sortedCards = _sortCards(provider.cards);
+
           return Column(
             children: [
               // Header con estadísticas
@@ -111,6 +219,22 @@ class _CollectionScreenState extends State<CollectionScreen> {
                 ),
               ),
 
+              // Indicador de ordenamiento actual
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                color: Theme.of(context).colorScheme.surfaceVariant,
+                child: Row(
+                  children: [
+                    const Icon(Icons.sort, size: 16),
+                    const SizedBox(width: 8),
+                    Text(
+                      _getSortLabel(_currentSort),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+
               // Grid de cartas
               Expanded(
                 child: GridView.builder(
@@ -121,9 +245,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     crossAxisSpacing: AppConstants.gridSpacing,
                     mainAxisSpacing: AppConstants.gridSpacing,
                   ),
-                  itemCount: provider.cards.length,
+                  itemCount: sortedCards.length,
                   itemBuilder: (context, index) {
-                    final inventoryCard = provider.cards[index];
+                    final inventoryCard = sortedCards[index];
                     return _InventoryCardWidget(
                       inventoryCard: inventoryCard,
                       onTap: () {
