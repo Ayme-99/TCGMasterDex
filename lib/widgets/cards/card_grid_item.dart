@@ -30,8 +30,24 @@ class CardGridItem extends StatelessWidget {
                     fit: BoxFit.contain,
                     placeholder: (context, url) =>
                     const Center(child: CircularProgressIndicator()),
-                    errorWidget: (context, url, error) =>
-                    const Center(child: Icon(Icons.broken_image, size: 48)),
+                    errorWidget: (context, url, error) => Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.image_not_supported,
+                            size: 48,
+                            color: Colors.grey[400]
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Imagen no disponible',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: Colors.grey[600],
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -48,19 +64,13 @@ class CardGridItem extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
-                    '${card.setName} #${card.number}',
-                    style: Theme.of(context).textTheme.bodySmall,
+                    '#${card.number}',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: Colors.grey[600],
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  if (card.marketPrice != null)
-                    Text(
-                      '${card.marketPrice!.toStringAsFixed(2)}€',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
                 ],
               ),
             ),
