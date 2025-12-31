@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tcgmasterdex/config/constants.dart';
 import 'package:tcgmasterdex/screens/card_detail_screen.dart';
-import 'package:tcgmasterdex/services/api_service.dart';
+import 'package:tcgmasterdex/services/tcgdex_service.dart';
 import 'package:tcgmasterdex/widgets/cards/card_grid_item.dart';
 import 'package:tcgmasterdex/widgets/common/empty_state.dart';
 import 'package:tcgmasterdex/widgets/common/error_display.dart';
@@ -29,7 +29,7 @@ class SearchScreen extends StatefulWidget {
 }
 
 class _SearchScreenState extends State<SearchScreen> {
-  final PokemonTCGService _apiService = PokemonTCGService();
+  final TCGDexService _apiService = TCGDexService();
   final ScrollController _scrollController = ScrollController();
 
   List<PokemonCard> _cards = [];
@@ -75,7 +75,7 @@ class _SearchScreenState extends State<SearchScreen> {
     });
 
     try {
-      final response = await _apiService.smartSearch(
+      final response = await _apiService.searchCards(
         query: widget.query,
         page: 1,
       );
@@ -113,7 +113,7 @@ class _SearchScreenState extends State<SearchScreen> {
     setState(() => _isLoadingMore = true);
 
     try {
-      final response = await _apiService.smartSearch(
+      final response = await _apiService.searchCards(
         query: widget.query,
         page: _currentPage + 1,
       );
@@ -223,7 +223,7 @@ class _SearchScreenState extends State<SearchScreen> {
           : _error != null
           ? ErrorDisplay(
         title: 'Servidor no disponible',
-        message: 'La API de PokémonTCG está experimentando problemas.',
+        message: 'Error al buscar cartas. Intenta de nuevo.',
         onRetry: _searchCards,
       )
           : _cards.isEmpty
@@ -237,7 +237,7 @@ class _SearchScreenState extends State<SearchScreen> {
           // Indicador de ordenamiento y resultados
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: Theme.of(context).colorScheme.surfaceVariant,
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
