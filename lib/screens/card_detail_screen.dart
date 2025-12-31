@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:tcgmasterdex/providers/inventory_provider.dart';
+import 'package:tcgmasterdex/services/tcgdex_service.dart';
 import 'package:tcgmasterdex/widgets/pokemon_card.dart';
-
+import '../providers/inventory_provider.dart';
 
 class CardDetailScreen extends StatefulWidget {
   final PokemonCard card;
@@ -19,14 +19,17 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
   final _purchasePriceController = TextEditingController();
   final _quantityController = TextEditingController(text: '1');
   final _notesController = TextEditingController();
+  Map<String, dynamic>? _cardDetails;
   DateTime? _selectedDate;
   bool _isInInventory = false;
   bool _isLoading = false;
+  bool _loadingDetails = false;
 
   @override
   void initState() {
     super.initState();
     _checkIfInInventory();
+    _loadCardDetails();
   }
 
   @override
@@ -35,6 +38,27 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
     _quantityController.dispose();
     _notesController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadCardDetails() async {
+    setState(() => _loadingDetails = true);
+
+    try {
+      final service = TCGDexService();
+      final details = await service.getCardDetails(widget.card.id);
+
+      if (mounted) {
+        setState(() {
+          _cardDetails = details;
+          _loadingDetails = false;
+        });
+      }
+    } catch (e) {
+      print('Error cargando detalles: $e');
+      if (mounted) {
+        setState(() => _loadingDetails = false);
+      }
+    }
   }
 
   Future<void> _checkIfInInventory() async {
@@ -135,12 +159,27 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                 tag: widget.card.id,
                 child: CachedNetworkImage(
                   imageUrl: widget.card.imageUrl,
-                  height: 400,
+                  height: 500,
                   fit: BoxFit.contain,
                   placeholder: (context, url) =>
-                  const Center(child: CircularProgressIndicator()),
+                  const SizedBox(
+                    height: 500,
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
                   errorWidget: (context, url, error) =>
-                  const Icon(Icons.broken_image, size: 100),
+                  const SizedBox(
+                    height: 500,
+                    child: Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.broken_image, size: 100, color: Colors.grey),
+                          SizedBox(height: 16),
+                          Text('Imagen no disponible'),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -150,7 +189,7 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Nombre y set
+                  // Nombre y número
                   Text(
                     widget.card.name,
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
@@ -158,70 +197,113 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    '${widget.card.setName} • #${widget.card.number}',
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: Colors.grey[600],
-                    ),
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.primaryContainer,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          '#${widget.card.number}',
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.onPrimaryContainer,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'ID: ${widget.card.id}',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Colors.grey[600],
+                        ),
+                      ),
+                      const SizedBox(height: 24),
+                      if (_loadingDetails)
+                        const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(16.0),
+                            child: CircularProgressIndicator(),
+                          ),
+                        )
+                      else if (_cardDetails != null) ...[
+                        const Divider(),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Información de la carta',
+                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+
+                        // Set
+                        if (_cardDetails!['set'] != null)
+                          _InfoRow(
+                            label: 'Set',
+                            value: _cardDetails!['set']['name'] ?? 'Unknown',
+                          ),
+
+                        // HP
+                        if (_cardDetails!['hp'] != null)
+                          _InfoRow(
+                            label: 'HP',
+                            value: _cardDetails!['hp'].toString(),
+                          ),
+
+                        // Tipos
+                        if (_cardDetails!['types'] != null && (_cardDetails!['types'] as List).isNotEmpty)
+                          _InfoRow(
+                            label: 'Tipos',
+                            value: (_cardDetails!['types'] as List).join(', '),
+                          ),
+
+                        // Rareza
+                        if (_cardDetails!['rarity'] != null)
+                          _InfoRow(
+                            label: 'Rareza',
+                            value: _cardDetails!['rarity'],
+                          ),
+
+                        // Artista
+                        if (_cardDetails!['illustrator'] != null)
+                          _InfoRow(
+                            label: 'Ilustrador',
+                            value: _cardDetails!['illustrator'],
+                          ),
+
+                        // Precio (si existe)
+                        if (_cardDetails!['pricing'] != null) ...[
+                          const SizedBox(height: 8),
+                          const Divider(),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Precio de mercado estimado',
+                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          if (_cardDetails!['pricing']['cardmarket'] != null)
+                            _InfoRow(
+                              label: 'Cardmarket',
+                              value: '${_cardDetails!['pricing']['cardmarket']['trend']?.toStringAsFixed(2) ?? '?'}€',
+                            ),
+                        ],
+
+                        const SizedBox(height: 16),
+                      ],
+                    ],
                   ),
-
-                  const SizedBox(height: 16),
-
-                  // Información básica
-                  _InfoRow(
-                    label: 'Tipo',
-                    value: widget.card.supertype ?? 'N/A',
-                  ),
-                  if (widget.card.types != null)
-                    _InfoRow(
-                      label: 'Tipos',
-                      value: widget.card.types!.join(', '),
-                    ),
-                  if (widget.card.hp != null)
-                    _InfoRow(
-                      label: 'HP',
-                      value: widget.card.hp!,
-                    ),
-                  if (widget.card.rarity != null)
-                    _InfoRow(
-                      label: 'Rareza',
-                      value: widget.card.rarity!,
-                    ),
-                  if (widget.card.artist != null)
-                    _InfoRow(
-                      label: 'Artista',
-                      value: widget.card.artist!,
-                    ),
-
-                  const SizedBox(height: 16),
-
-                  // Precios
-                  if (widget.card.marketPrice != null || widget.card.tcgPlayerPrice != null) ...[
-                    const Divider(),
-                    Text(
-                      'Precios de mercado',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    if (widget.card.marketPrice != null)
-                      _InfoRow(
-                        label: 'Cardmarket',
-                        value: '${widget.card.marketPrice!.toStringAsFixed(2)}€',
-                      ),
-                    if (widget.card.tcgPlayerPrice != null)
-                      _InfoRow(
-                        label: 'TCGPlayer',
-                        value: '\$${widget.card.tcgPlayerPrice!.toStringAsFixed(2)}',
-                      ),
-                  ],
 
                   const SizedBox(height: 24),
 
                   // Formulario para añadir al inventario
                   if (!_isInInventory) ...[
                     const Divider(),
+                    const SizedBox(height: 16),
                     Text(
                       'Añadir al inventario',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
@@ -242,6 +324,7 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                               hintText: '0.00',
                               border: OutlineInputBorder(),
                               prefixIcon: Icon(Icons.euro),
+                              helperText: 'Opcional - Déjalo vacío si no lo sabes',
                             ),
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           ),
@@ -279,10 +362,11 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                                 labelText: 'Fecha de compra',
                                 border: OutlineInputBorder(),
                                 prefixIcon: Icon(Icons.calendar_today),
+                                helperText: 'Opcional',
                               ),
                               child: Text(
                                 _selectedDate == null
-                                    ? 'Seleccionar fecha (opcional)'
+                                    ? 'Seleccionar fecha'
                                     : '${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}',
                               ),
                             ),
@@ -294,10 +378,11 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                           TextFormField(
                             controller: _notesController,
                             decoration: const InputDecoration(
-                              labelText: 'Notas (opcional)',
-                              hintText: 'Estado, edición, etc.',
+                              labelText: 'Notas',
+                              hintText: 'Estado, edición, idioma, etc.',
                               border: OutlineInputBorder(),
                               prefixIcon: Icon(Icons.note),
+                              helperText: 'Opcional',
                             ),
                             maxLines: 3,
                           ),
@@ -325,6 +410,43 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                                 backgroundColor: Theme.of(context).colorScheme.primary,
                                 foregroundColor: Colors.white,
                               ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ] else ...[
+                    // Ya está en inventario
+                    const Divider(),
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.green.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.green.withOpacity(0.3)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.check_circle, color: Colors.green, size: 32),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'Ya tienes esta carta',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Puedes verla en "Mis Colecciones"',
+                                  style: TextStyle(color: Colors.grey[700]),
+                                ),
+                              ],
                             ),
                           ),
                         ],

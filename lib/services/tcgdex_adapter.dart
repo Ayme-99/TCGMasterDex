@@ -15,7 +15,7 @@ class TCGDexAdapter {
 
     final String smallImageUrl = imageUrl.replaceAll('/high.webp', '/low.webp');
 
-    // Extraer set del ID (ej: "det1-10" -> set: "det1")
+    // Extraer set del ID
     final cardId = tcgdexCard['id']?.toString() ?? '';
     final setId = cardId.split('-').first;
 

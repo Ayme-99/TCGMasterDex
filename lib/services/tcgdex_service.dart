@@ -42,10 +42,13 @@ class TCGDexService {
       final searchLower = query.toLowerCase();
       final filtered = allCards.where((card) {
         final name = card['name']?.toString().toLowerCase() ?? '';
-        return name.contains(searchLower);
+        final hasImage = card['image']?.toString().isNotEmpty ?? false;
+
+        // Solo incluir cartas que coincidan Y tengan imagen
+        return name.contains(searchLower) && hasImage;
       }).toList();
 
-      print('📊 ${filtered.length} cartas encontradas');
+      print('📊 ${filtered.length} cartas encontradas (con imagen)');
 
       final startIndex = (page - 1) * pageSize;
       final endIndex = startIndex + pageSize;
@@ -56,7 +59,6 @@ class TCGDexService {
 
       print('📄 Mostrando ${paginatedCards.length} cartas');
 
-      // NO llamamos a _getCardDetails, usamos directamente los datos del catálogo
       final adaptedCards = paginatedCards
           .map((card) => TCGDexAdapter.toPokemonTCGFormat(card))
           .toList();
@@ -72,6 +74,37 @@ class TCGDexService {
     } catch (e) {
       print('❌ Error en búsqueda: $e');
       throw Exception('Error en búsqueda: $e');
+    }
+  }
+
+  // Obtener detalles completos de una carta específica
+  Future<Map<String, dynamic>?> getCardDetails(String cardId) async {
+    try {
+      if (cardId.isEmpty) return null;
+
+      final parts = cardId.split('-');
+      if (parts.length < 2) return null;
+
+      final setId = parts[0];
+      final number = parts.sublist(1).join('-');
+
+      final url = 'https://api.tcgdex.net/v2/en/cards/$setId/$number';
+      print('🔍 Obteniendo detalles de: $url');
+
+      final response = await http.get(
+        Uri.parse(url),
+      ).timeout(const Duration(seconds: 5));
+
+      if (response.statusCode == 200) {
+        print('✅ Detalles obtenidos para $cardId');
+        return json.decode(response.body);
+      } else {
+        print('⚠️ Detalles no disponibles para $cardId');
+        return null;
+      }
+    } catch (e) {
+      print('⚠️ Error obteniendo detalles de $cardId: $e');
+      return null;
     }
   }
 
