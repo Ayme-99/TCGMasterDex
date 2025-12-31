@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import '../providers/inventory_provider.dart';
-import '../models/inventory_card.dart';
-import 'card_detail_screen.dart';
-import '../config/constants.dart';
+import 'package:tcgmasterdex/config/constants.dart';
+import 'package:tcgmasterdex/screens/card_detail_screen.dart';
+import 'package:tcgmasterdex/screens/edit_card_screen.dart';
+import 'package:tcgmasterdex/models/inventory_card.dart';
+import 'package:tcgmasterdex/providers/inventory_provider.dart';
 
 class CollectionScreen extends StatefulWidget {
   const CollectionScreen({super.key});
@@ -222,7 +223,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
               // Indicador de ordenamiento actual
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                color: Theme.of(context).colorScheme.surfaceVariant,
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 child: Row(
                   children: [
                     const Icon(Icons.sort, size: 16),
@@ -256,6 +257,16 @@ class _CollectionScreenState extends State<CollectionScreen> {
                           MaterialPageRoute(
                             builder: (context) => CardDetailScreen(
                               card: inventoryCard.cardData,
+                            ),
+                          ),
+                        );
+                      },
+                      onEdit: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => EditCardScreen(
+                              inventoryCard: inventoryCard,
                             ),
                           ),
                         );
@@ -343,13 +354,53 @@ class _StatCard extends StatelessWidget {
 class _InventoryCardWidget extends StatelessWidget {
   final InventoryCard inventoryCard;
   final VoidCallback onTap;
+  final VoidCallback onEdit; // <- AÑADIR
   final VoidCallback onDelete;
 
   const _InventoryCardWidget({
     required this.inventoryCard,
     required this.onTap,
+    required this.onEdit, // <- AÑADIR
     required this.onDelete,
   });
+
+  void _showOptions(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.visibility),
+              title: const Text('Ver detalles'),
+              onTap: () {
+                Navigator.pop(context);
+                onTap();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit),
+              title: const Text('Editar'),
+              onTap: () {
+                Navigator.pop(context);
+                onEdit();
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.delete, color: Colors.red),
+              title: const Text('Eliminar', style: TextStyle(color: Colors.red)),
+              onTap: () {
+                Navigator.pop(context);
+                onDelete();
+              },
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -359,7 +410,7 @@ class _InventoryCardWidget extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        onLongPress: onDelete,
+        onLongPress: () => _showOptions(context), // <- CAMBIAR
         child: Stack(
           children: [
             Column(
@@ -411,9 +462,9 @@ class _InventoryCardWidget extends StatelessWidget {
                                 fontSize: 12,
                               ),
                             ),
-                          if (card.marketPrice != null)
+                          if (inventoryCard.marketPrice != null)
                             Text(
-                              '${card.marketPrice!.toStringAsFixed(2)}€',
+                              '${inventoryCard.marketPrice!.toStringAsFixed(2)}€',
                               style: TextStyle(
                                 color: Theme.of(context).colorScheme.primary,
                                 fontWeight: FontWeight.bold,

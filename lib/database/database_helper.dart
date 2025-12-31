@@ -20,8 +20,9 @@ class DatabaseHelper {
 
     return await openDatabase(
       path,
-      version: DbConstants.databaseVersion,
+      version: 2, // <- INCREMENTAR VERSIÓN (era 1, ahora 2)
       onCreate: _createDB,
+      onUpgrade: _upgradeDB, // <- NUEVO
     );
   }
 
@@ -37,6 +38,7 @@ class DatabaseHelper {
         rarity TEXT,
         image_url TEXT,
         purchase_price REAL,
+        market_price REAL,
         purchase_date TEXT,
         quantity INTEGER DEFAULT 1,
         notes TEXT,
@@ -68,6 +70,18 @@ class DatabaseHelper {
         FOREIGN KEY (collection_id) REFERENCES ${DbConstants.tableCollections}(id) ON DELETE CASCADE
       )
     ''');
+  }
+
+  // Migración de base de datos
+  Future<void> _upgradeDB(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      // Añadir columna market_price
+      await db.execute('''
+        ALTER TABLE ${DbConstants.tableCards}
+        ADD COLUMN market_price REAL
+      ''');
+      print('✅ Base de datos actualizada: añadida columna market_price');
+    }
   }
 
   // CRUD para Cartas
@@ -191,6 +205,16 @@ class DatabaseHelper {
       SELECT SUM(purchase_price * quantity) as total 
       FROM ${DbConstants.tableCards}
       WHERE purchase_price IS NOT NULL
+    ''');
+    return (result.first['total'] as num?)?.toDouble() ?? 0.0;
+  }
+
+  Future<double> getTotalMarketValue() async {
+    final db = await database;
+    final result = await db.rawQuery('''
+      SELECT SUM(market_price * quantity) as total 
+      FROM ${DbConstants.tableCards}
+      WHERE market_price IS NOT NULL
     ''');
     return (result.first['total'] as num?)?.toDouble() ?? 0.0;
   }

@@ -41,6 +41,7 @@ class InventoryProvider extends ChangeNotifier {
   Future<void> addCard({
     required PokemonCard card,
     double? purchasePrice,
+    double? marketPrice,
     DateTime? purchaseDate,
     int quantity = 1,
     String? notes,
@@ -49,6 +50,7 @@ class InventoryProvider extends ChangeNotifier {
       await _repository.addCard(
         card: card,
         purchasePrice: purchasePrice,
+        marketPrice: marketPrice,
         purchaseDate: purchaseDate,
         quantity: quantity,
         notes: notes,

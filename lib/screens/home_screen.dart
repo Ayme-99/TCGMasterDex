@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tcgmasterdex/screens/collection_screen.dart';
-import 'package:tcgmasterdex/screens/screens_placeholders/stats_screen_placeholder.dart';
 import 'search_screen.dart';
-import 'stats_screen.dart'; //TODO
+import 'stats_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});

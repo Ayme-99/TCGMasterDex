@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:tcgmasterdex/services/tcgdex_service.dart';
 import 'package:tcgmasterdex/widgets/pokemon_card.dart';
+import '../services/tcgdex_service.dart';
 import '../providers/inventory_provider.dart';
 
 class CardDetailScreen extends StatefulWidget {
@@ -85,9 +85,19 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
 
       final quantity = int.tryParse(_quantityController.text) ?? 1;
 
+      // Extraer precio de mercado de _cardDetails si existe
+      double? marketPrice;
+      if (_cardDetails != null && _cardDetails!['pricing'] != null) {
+        final pricing = _cardDetails!['pricing'];
+        if (pricing['cardmarket'] != null) {
+          marketPrice = pricing['cardmarket']['trend']?.toDouble();
+        }
+      }
+
       await provider.addCard(
         card: widget.card,
         purchasePrice: purchasePrice,
+        marketPrice: marketPrice,
         purchaseDate: _selectedDate,
         quantity: quantity,
         notes: _notesController.text.isNotEmpty ? _notesController.text : null,
@@ -189,7 +199,7 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Nombre y número
+                  // Nombre
                   Text(
                     widget.card.name,
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
@@ -197,6 +207,8 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                     ),
                   ),
                   const SizedBox(height: 8),
+
+                  // Número e ID
                   Row(
                     children: [
                       Container(
@@ -220,83 +232,86 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                           color: Colors.grey[600],
                         ),
                       ),
-                      const SizedBox(height: 24),
-                      if (_loadingDetails)
-                        const Center(
-                          child: Padding(
-                            padding: EdgeInsets.all(16.0),
-                            child: CircularProgressIndicator(),
-                          ),
-                        )
-                      else if (_cardDetails != null) ...[
-                        const Divider(),
-                        const SizedBox(height: 16),
-                        Text(
-                          'Información de la carta',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-
-                        // Set
-                        if (_cardDetails!['set'] != null)
-                          _InfoRow(
-                            label: 'Set',
-                            value: _cardDetails!['set']['name'] ?? 'Unknown',
-                          ),
-
-                        // HP
-                        if (_cardDetails!['hp'] != null)
-                          _InfoRow(
-                            label: 'HP',
-                            value: _cardDetails!['hp'].toString(),
-                          ),
-
-                        // Tipos
-                        if (_cardDetails!['types'] != null && (_cardDetails!['types'] as List).isNotEmpty)
-                          _InfoRow(
-                            label: 'Tipos',
-                            value: (_cardDetails!['types'] as List).join(', '),
-                          ),
-
-                        // Rareza
-                        if (_cardDetails!['rarity'] != null)
-                          _InfoRow(
-                            label: 'Rareza',
-                            value: _cardDetails!['rarity'],
-                          ),
-
-                        // Artista
-                        if (_cardDetails!['illustrator'] != null)
-                          _InfoRow(
-                            label: 'Ilustrador',
-                            value: _cardDetails!['illustrator'],
-                          ),
-
-                        // Precio (si existe)
-                        if (_cardDetails!['pricing'] != null) ...[
-                          const SizedBox(height: 8),
-                          const Divider(),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Precio de mercado estimado',
-                            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          if (_cardDetails!['pricing']['cardmarket'] != null)
-                            _InfoRow(
-                              label: 'Cardmarket',
-                              value: '${_cardDetails!['pricing']['cardmarket']['trend']?.toStringAsFixed(2) ?? '?'}€',
-                            ),
-                        ],
-
-                        const SizedBox(height: 16),
-                      ],
                     ],
                   ),
+
+                  const SizedBox(height: 24),
+
+                  // Detalles de la carta
+                  if (_loadingDetails)
+                    const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(16.0),
+                        child: CircularProgressIndicator(),
+                      ),
+                    )
+                  else if (_cardDetails != null) ...[
+                    const Divider(),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Información de la carta',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Set
+                    if (_cardDetails!['set'] != null)
+                      _InfoRow(
+                        label: 'Set',
+                        value: _cardDetails!['set']['name'] ?? 'Unknown',
+                      ),
+
+                    // HP
+                    if (_cardDetails!['hp'] != null)
+                      _InfoRow(
+                        label: 'HP',
+                        value: _cardDetails!['hp'].toString(),
+                      ),
+
+                    // Tipos
+                    if (_cardDetails!['types'] != null && (_cardDetails!['types'] as List).isNotEmpty)
+                      _InfoRow(
+                        label: 'Tipos',
+                        value: (_cardDetails!['types'] as List).join(', '),
+                      ),
+
+                    // Rareza
+                    if (_cardDetails!['rarity'] != null)
+                      _InfoRow(
+                        label: 'Rareza',
+                        value: _cardDetails!['rarity'],
+                      ),
+
+                    // Ilustrador
+                    if (_cardDetails!['illustrator'] != null)
+                      _InfoRow(
+                        label: 'Ilustrador',
+                        value: _cardDetails!['illustrator'],
+                      ),
+
+                    // Precio
+                    if (_cardDetails!['pricing'] != null) ...[
+                      const SizedBox(height: 8),
+                      const Divider(),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Precio de mercado estimado',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      if (_cardDetails!['pricing']['cardmarket'] != null)
+                        _InfoRow(
+                          label: 'Cardmarket',
+                          value: '${_cardDetails!['pricing']['cardmarket']['trend']?.toStringAsFixed(2) ?? '?'}€',
+                        ),
+                    ],
+
+                    const SizedBox(height: 16),
+                  ],
 
                   const SizedBox(height: 24),
 
@@ -486,7 +501,7 @@ class _InfoRow extends StatelessWidget {
               ),
             ),
           ),
-          Expanded(
+          Flexible(
             child: Text(
               value,
               style: const TextStyle(fontWeight: FontWeight.w600),
