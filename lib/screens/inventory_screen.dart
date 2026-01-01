@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:tcgmasterdex/config/constants.dart';
+import 'package:tcgmasterdex/providers/collection_provider.dart';
 import 'package:tcgmasterdex/screens/card_detail_screen.dart';
 import 'package:tcgmasterdex/screens/edit_card_screen.dart';
 import 'package:tcgmasterdex/models/inventory_card.dart';
@@ -354,15 +355,16 @@ class _StatCard extends StatelessWidget {
 class _InventoryCardWidget extends StatelessWidget {
   final InventoryCard inventoryCard;
   final VoidCallback onTap;
-  final VoidCallback onEdit; // <- AÑADIR
+  final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   const _InventoryCardWidget({
     required this.inventoryCard,
     required this.onTap,
-    required this.onEdit, // <- AÑADIR
+    required this.onEdit,
     required this.onDelete,
   });
+
 
   void _showOptions(BuildContext context) {
     showModalBottomSheet(
@@ -388,6 +390,14 @@ class _InventoryCardWidget extends StatelessWidget {
               },
             ),
             ListTile(
+              leading: const Icon(Icons.folder_open),
+              title: const Text('Añadir a colección'),
+              onTap: () {
+                Navigator.pop(context);
+                _showAddToCollectionDialog(context);
+              },
+            ),
+            ListTile(
               leading: const Icon(Icons.delete, color: Colors.red),
               title: const Text('Eliminar', style: TextStyle(color: Colors.red)),
               onTap: () {
@@ -396,6 +406,108 @@ class _InventoryCardWidget extends StatelessWidget {
               },
             ),
             const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showAddToCollectionDialog(BuildContext context) async {
+    final collectionProvider = context.read<CollectionProvider>();
+
+    // Asegurarnos de cargar colecciones primero
+    await collectionProvider.loadCollections();
+
+    if (!context.mounted) return;
+
+    if (collectionProvider.collections.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No tienes colecciones. Créalas primero.'),
+        ),
+      );
+      return;
+    }
+
+    // Obtener colecciones actuales de la carta
+    final cardId = inventoryCard.cardData.id;
+    print('🔍 Verificando colecciones para carta: $cardId'); // DEBUG
+
+    final currentCollections = await collectionProvider.getCollectionsForCard(cardId);
+    print('📂 Colecciones actuales: $currentCollections'); // DEBUG
+
+    if (!context.mounted) return;
+
+    showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Añadir a colección'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: FutureBuilder<List<int>>(
+              future: collectionProvider.getCollectionsForCard(cardId),
+              builder: (context, snapshot) {
+                final currentCollectionIds = snapshot.data ?? [];
+
+                return ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: collectionProvider.collections.length,
+                  itemBuilder: (context, index) {
+                    final collection = collectionProvider.collections[index];
+                    final isInCollection = currentCollectionIds.contains(collection.id);
+
+                    return CheckboxListTile(
+                      title: Text(collection.name),
+                      subtitle: collection.description != null
+                          ? Text(collection.description!)
+                          : null,
+                      value: isInCollection,
+                      onChanged: (bool? value) async {
+                        print('🎯 Cambiando estado para ${collection.name}: $value'); // DEBUG
+                        print('   Card ID: $cardId'); // DEBUG
+                        print('   Collection ID: ${collection.id}'); // DEBUG
+
+                        try {
+                          if (value == true) {
+                            await collectionProvider.addCardToCollection(
+                              cardId,
+                              collection.id!,
+                            );
+                            print('✅ Carta añadida a ${collection.name}'); // DEBUG
+                          } else {
+                            await collectionProvider.removeCardFromCollection(
+                              cardId,
+                              collection.id!,
+                            );
+                            print('❌ Carta quitada de ${collection.name}'); // DEBUG
+                          }
+
+                          // Refrescar el diálogo
+                          setDialogState(() {});
+                        } catch (e) {
+                          print('💥 Error: $e'); // DEBUG
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text('Error: $e'),
+                                backgroundColor: Colors.red,
+                              ),
+                            );
+                          }
+                        }
+                      },
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cerrar'),
+            ),
           ],
         ),
       ),

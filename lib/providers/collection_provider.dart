@@ -4,6 +4,7 @@ import '../repositories/collection_repository.dart';
 
 class CollectionProvider extends ChangeNotifier {
   final CollectionRepository _repository = CollectionRepository();
+  CollectionRepository get repository => _repository;
 
   List<Collection> _collections = [];
   bool _isLoading = false;

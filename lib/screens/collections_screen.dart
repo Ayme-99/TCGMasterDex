@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../models/collection.dart';
-import '../providers/collection_provider.dart';
-import '../config/constants.dart';
+import 'package:tcgmasterdex/models/collection.dart';
+import 'package:tcgmasterdex/providers/collection_provider.dart';
+import 'package:tcgmasterdex/config/constants.dart';
+import 'package:tcgmasterdex/screens/collection_detail_screen.dart';
 
 class CollectionsScreen extends StatefulWidget {
   const CollectionsScreen({super.key});
@@ -171,9 +172,13 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
               return _CollectionCard(
                 collection: collection,
                 onTap: () {
-                  // TODO: Navegar a vista de cartas de la colección
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Ver cartas de ${collection.name}')),
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => CollectionDetailScreen(
+                        collection: collection,
+                      ),
+                    ),
                   );
                 },
                 onEdit: () => _showEditCollectionDialog(collection),
