@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tcgmasterdex/config/constants.dart';
 
 class ErrorDisplay extends StatelessWidget {
   final String title;
@@ -16,12 +17,12 @@ class ErrorDisplay extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(UIConstants.largePadding),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Icon(Icons.error_outline, size: 64, color: Colors.red),
-            const SizedBox(height: 16),
+            const SizedBox(height: UIConstants.defaultPadding),
             Text(
               title,
               style: const TextStyle(
@@ -36,7 +37,7 @@ class ErrorDisplay extends StatelessWidget {
               style: Theme.of(context).textTheme.bodyMedium,
             ),
             if (onRetry != null) ...[
-              const SizedBox(height: 24),
+              const SizedBox(height: UIConstants.largePadding),
               ElevatedButton.icon(
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh),

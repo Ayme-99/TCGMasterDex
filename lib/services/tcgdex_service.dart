@@ -82,13 +82,8 @@ class TCGDexService {
     try {
       if (cardId.isEmpty) return null;
 
-      final parts = cardId.split('-');
-      if (parts.length < 2) return null;
-
-      final setId = parts[0];
-      final number = parts.sublist(1).join('-');
-
-      final url = 'https://api.tcgdex.net/v2/en/cards/$setId/$number';
+      // NO dividir el ID - usarlo tal cual
+      final url = '$_baseUrl/cards/$cardId';
       print('🔍 Obteniendo detalles de: $url');
 
       final response = await http.get(
@@ -99,7 +94,7 @@ class TCGDexService {
         print('✅ Detalles obtenidos para $cardId');
         return json.decode(response.body);
       } else {
-        print('⚠️ Detalles no disponibles para $cardId');
+        print('⚠️ Detalles no disponibles para $cardId (${response.statusCode})');
         return null;
       }
     } catch (e) {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:tcgmasterdex/config/constants.dart';
 import 'package:tcgmasterdex/widgets/pokemon_card.dart';
 
 class CardGridItem extends StatelessWidget {
@@ -24,7 +25,7 @@ class CardGridItem extends StatelessWidget {
             Expanded(
               child: Center(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(0, 16.0, 0, 0),
+                  padding: const EdgeInsets.fromLTRB(0, UIConstants.defaultPadding, 0, 0),
                   child: CachedNetworkImage(
                     imageUrl: card.imageUrl,
                     fit: BoxFit.contain,

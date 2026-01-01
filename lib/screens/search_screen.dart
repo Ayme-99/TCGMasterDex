@@ -236,7 +236,7 @@ class _SearchScreenState extends State<SearchScreen> {
         children: [
           // Indicador de ordenamiento y resultados
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: UIConstants.defaultPadding, vertical: 8),
             color: Theme.of(context).colorScheme.surfaceContainerHighest,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -278,7 +278,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 if (index == sortedCards.length) {
                   return const Center(
                     child: Padding(
-                      padding: EdgeInsets.all(16.0),
+                      padding: EdgeInsets.all(UIConstants.defaultPadding),
                       child: CircularProgressIndicator(),
                     ),
                   );

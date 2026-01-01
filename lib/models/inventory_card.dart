@@ -1,10 +1,12 @@
 import 'dart:convert';
+
 import 'package:tcgmasterdex/widgets/pokemon_card.dart';
 
 class InventoryCard {
   final String id;
   final PokemonCard cardData;
   final double? purchasePrice;
+  final double? marketPrice;
   final DateTime? purchaseDate;
   final int quantity;
   final String? notes;
@@ -15,6 +17,7 @@ class InventoryCard {
     required this.id,
     required this.cardData,
     this.purchasePrice,
+    this.marketPrice,
     this.purchaseDate,
     this.quantity = 1,
     this.notes,
@@ -32,6 +35,7 @@ class InventoryCard {
       'rarity': cardData.rarity,
       'image_url': cardData.imageUrl,
       'purchase_price': purchasePrice,
+      'market_price': marketPrice,
       'purchase_date': purchaseDate?.toIso8601String(),
       'quantity': quantity,
       'notes': notes,
@@ -46,6 +50,7 @@ class InventoryCard {
       id: map['id'],
       cardData: PokemonCard.fromJson(json.decode(map['card_data'])),
       purchasePrice: map['purchase_price']?.toDouble(),
+      marketPrice: map['market_price']?.toDouble(),
       purchaseDate: map['purchase_date'] != null
           ? DateTime.parse(map['purchase_date'])
           : null,
@@ -56,10 +61,9 @@ class InventoryCard {
     );
   }
 
-  // Calcular valor de mercado total
+  // Calcular valor de mercado total (usar el precio guardado)
   double? get totalMarketValue {
-    final price = cardData.marketPrice;
-    return price != null ? price * quantity : null;
+    return marketPrice != null ? marketPrice! * quantity : null;
   }
 
   // Calcular inversión total
