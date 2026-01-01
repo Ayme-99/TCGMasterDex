@@ -190,12 +190,11 @@ class DatabaseHelper {
 
   Future<List<Map<String, dynamic>>> getCardsInCollection(int collectionId) async {
     final db = await database;
-    return await db.rawQuery('''
-      SELECT c.* FROM ${DbConstants.tableCards} c
-      INNER JOIN ${DbConstants.tableCardCollections} cc ON c.id = cc.card_id
-      WHERE cc.collection_id = ?
-      ORDER BY cc.added_at DESC
-    ''', [collectionId]);
+    return await db.query(
+      DbConstants.tableCardCollections,
+      where: 'collection_id = ?',
+      whereArgs: [collectionId],
+    );
   }
 
   // Estadísticas
@@ -230,5 +229,14 @@ class DatabaseHelper {
   Future<void> close() async {
     final db = await database;
     await db.close();
+  }
+
+  Future<void> debugCardCollections() async {
+    final db = await database;
+    final results = await db.query('card_collections');
+    print('🗂️ DEBUG card_collections:');
+    for (var row in results) {
+      print('  - card_id: ${row['card_id']}, collection_id: ${row['collection_id']}');
+    }
   }
 }

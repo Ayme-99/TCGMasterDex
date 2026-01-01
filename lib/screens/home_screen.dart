@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:tcgmasterdex/config/constants.dart';
-import 'package:tcgmasterdex/screens/collection_screen.dart';
+import 'package:tcgmasterdex/screens/inventory_screen.dart';
+import 'package:tcgmasterdex/screens/collections_screen.dart';
 import 'search_screen.dart';
 import 'stats_screen.dart';
 
@@ -83,14 +84,27 @@ class _HomeScreenState extends State<HomeScreen> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.collections_bookmark),
+              leading: const Icon(Icons.inventory_2),
+              title: const Text('Mi Inventario'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const InventoryScreen(),
+                  ),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.folder),
               title: const Text('Mis Colecciones'),
               onTap: () {
                 Navigator.pop(context);
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => const CollectionScreen(),
+                    builder: (context) => const CollectionsScreen(),
                   ),
                 );
               },
@@ -175,14 +189,27 @@ class _HomeScreenState extends State<HomeScreen> {
                     onTap: () => _navigateToSearch(),
                   ),
                   _QuickAccessCard(
-                    icon: Icons.collections_bookmark,
-                    title: 'Mis Colecciones',
+                    icon: Icons.inventory_2,
+                    title: 'Mi Inventario',
                     color: Colors.blue,
                     onTap: () {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => const CollectionScreen(),
+                          builder: (context) => const InventoryScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  _QuickAccessCard(
+                    icon: Icons.folder,
+                    title: 'Mis Colecciones',
+                    color: Colors.purple,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const CollectionsScreen(),
                         ),
                       );
                     },
@@ -196,19 +223,6 @@ class _HomeScreenState extends State<HomeScreen> {
                         context,
                         MaterialPageRoute(
                           builder: (context) => const StatsScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                  _QuickAccessCard(
-                    icon: Icons.qr_code_scanner,
-                    title: 'Escanear',
-                    color: Colors.purple,
-                    onTap: () {
-                      // TODO: Camera scanner
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Próximamente...'),
                         ),
                       );
                     },

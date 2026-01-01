@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:tcgmasterdex/config/constants.dart';
+import 'package:tcgmasterdex/providers/collection_provider.dart';
 import 'package:tcgmasterdex/widgets/pokemon_card.dart';
 import '../services/tcgdex_service.dart';
 import '../providers/inventory_provider.dart';
@@ -116,6 +117,9 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
             backgroundColor: Colors.green,
           ),
         );
+
+        // NUEVO: Preguntar si quiere añadir a colección
+        _showAddToCollectionDialog();
       }
     } catch (e) {
       if (mounted) {
@@ -128,6 +132,113 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
         );
       }
     }
+  }
+
+// NUEVO MÉTODO
+  Future<void> _showAddToCollectionDialog() async {
+    final collectionProvider = context.read<CollectionProvider>();
+    await collectionProvider.loadCollections();
+
+    if (!mounted) return;
+
+    if (collectionProvider.collections.isEmpty) {
+      // No hay colecciones, no mostrar nada
+      return;
+    }
+
+    final addToCollection = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('¿Añadir a colección?'),
+        content: const Text('¿Quieres añadir esta carta a alguna colección?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('No'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Sí'),
+          ),
+        ],
+      ),
+    );
+
+    if (addToCollection == true && mounted) {
+      _showCollectionSelection();
+    }
+  }
+
+  Future<void> _showCollectionSelection() async {
+    final collectionProvider = context.read<CollectionProvider>();
+    final selectedCollections = <int>{};
+
+    await showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Seleccionar colecciones'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: collectionProvider.collections.length,
+              itemBuilder: (context, index) {
+                final collection = collectionProvider.collections[index];
+                final isSelected = selectedCollections.contains(collection.id);
+
+                return CheckboxListTile(
+                  title: Text(collection.name),
+                  subtitle: collection.description != null
+                      ? Text(collection.description!)
+                      : null,
+                  value: isSelected,
+                  onChanged: (bool? value) {
+                    setDialogState(() {
+                      if (value == true) {
+                        selectedCollections.add(collection.id!);
+                      } else {
+                        selectedCollections.remove(collection.id);
+                      }
+                    });
+                  },
+                );
+              },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                // Añadir a las colecciones seleccionadas
+                for (var collectionId in selectedCollections) {
+                  await collectionProvider.addCardToCollection(
+                    widget.card.id,
+                    collectionId,
+                  );
+                }
+
+                if (context.mounted) {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Añadida a ${selectedCollections.length} colección(es)',
+                      ),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+                }
+              },
+              child: const Text('Guardar'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _selectDate() async {
