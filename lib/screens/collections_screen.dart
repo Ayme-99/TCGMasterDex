@@ -166,9 +166,26 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
 
           return ListView.builder(
             padding: const EdgeInsets.all(UIConstants.defaultPadding),
-            itemCount: provider.collections.length,
+            itemCount: provider.collections.length + 1, // +1 para "Sin colección"
             itemBuilder: (context, index) {
-              final collection = provider.collections[index];
+              // Primera opción: Cartas sin colección
+              if (index == 0) {
+                return _UncategorizedCard(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const CollectionDetailScreen(
+                          showUncategorized: true,
+                        ),
+                      ),
+                    );
+                  },
+                );
+              }
+
+              // Resto de colecciones (ajustar índice)
+              final collection = provider.collections[index - 1];
               return _CollectionCard(
                 collection: collection,
                 onTap: () {
@@ -386,6 +403,33 @@ class _CollectionCard extends StatelessWidget {
             }
           },
         ),
+        onTap: onTap,
+      ),
+    );
+  }
+}
+
+class _UncategorizedCard extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _UncategorizedCard({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: UIConstants.defaultPadding),
+      color: Theme.of(context).colorScheme.surfaceVariant,
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: Colors.grey.withOpacity(0.3),
+          child: const Icon(Icons.inbox, color: Colors.grey),
+        ),
+        title: const Text(
+          'Sin colección',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        subtitle: const Text('Cartas que no están en ninguna colección'),
+        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
         onTap: onTap,
       ),
     );

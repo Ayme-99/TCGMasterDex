@@ -1,19 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:tcgmasterdex/database/database_helper.dart';
-import '../models/collection.dart';
-import '../models/inventory_card.dart';
-import '../providers/collection_provider.dart';
-import '../providers/inventory_provider.dart';
-import '../config/constants.dart';
-import 'card_detail_screen.dart';
-import 'edit_card_screen.dart';
+import 'package:tcgmasterdex/models/collection.dart';
+import 'package:tcgmasterdex/models/inventory_card.dart';
+import 'package:tcgmasterdex/providers/collection_provider.dart';
+import 'package:tcgmasterdex/providers/inventory_provider.dart';
+import 'package:tcgmasterdex/config/constants.dart';
+import 'package:tcgmasterdex/screens/card_detail_screen.dart';
+import 'package:tcgmasterdex/screens/edit_card_screen.dart';
 
 class CollectionDetailScreen extends StatefulWidget {
-  final Collection collection;
+  final Collection? collection;
+  final bool showUncategorized;
 
-  const CollectionDetailScreen({super.key, required this.collection});
+  const CollectionDetailScreen({
+    super.key,
+    this.collection,
+    this.showUncategorized = false,
+  });
 
   @override
   State<CollectionDetailScreen> createState() => _CollectionDetailScreenState();
@@ -39,34 +43,38 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
       final collectionProvider = context.read<CollectionProvider>();
       final inventoryProvider = context.read<InventoryProvider>();
 
-      // DEBUG
-      await DatabaseHelper.instance.debugCardCollections();
-
-      // Cargar todas las cartas del inventario
       await inventoryProvider.loadCards();
       print('📦 Total cartas en inventario: ${inventoryProvider.cards.length}');
 
-      // Obtener IDs de cartas en esta colección
-      final cardsData = await collectionProvider.repository.getCardsInCollection(widget.collection.id!);
-      print('🔍 Cartas en colección ${widget.collection.name}: ${cardsData.length}');
+      if (widget.showUncategorized) {
+        // Modo: Cartas sin colección
+        await collectionProvider.loadCollections();
 
-      final cardIds = cardsData.map((c) {
-        print('  - Card ID en colección: ${c['card_id']}');
-        return c['card_id'] as String;
-      }).toSet();
-
-      // Filtrar cartas del inventario que están en esta colección
-      _cards = inventoryProvider.cards.where((card) {
-        final isInCollection = cardIds.contains(card.cardData.id);
-        if (isInCollection) {
-          print('✅ Carta encontrada: ${card.cardData.name} (${card.cardData.id})');
+        final cardsInCollections = <String>{};
+        for (var collection in collectionProvider.collections) {
+          final cardIds = await collectionProvider.repository.getCardsInCollection(collection.id!);
+          cardsInCollections.addAll(cardsInCollections);
         }
-        return isInCollection;
-      }).toList();
 
-      print('📊 Total cartas filtradas para mostrar: ${_cards.length}');
+        _cards = inventoryProvider.cards
+            .where((card) => !cardsInCollections.contains(card.cardData.id))
+            .toList();
 
-      // Calcular estadísticas
+        print('📊 Cartas sin colección: ${_cards.length}');
+      } else {
+        // Modo: Colección específica
+        final cardsData = await collectionProvider.repository.getCardsInCollection(widget.collection!.id!);
+        print('🔍 Cartas en colección ${widget.collection!.name}: ${cardsData.length}');
+
+        final cardIds = cardsData.map((c) => c['card_id'] as String).toSet();
+
+        _cards = inventoryProvider.cards
+            .where((card) => cardIds.contains(card.cardData.id))
+            .toList();
+
+        print('📊 Total cartas filtradas para mostrar: ${_cards.length}');
+      }
+
       _calculateStats();
 
       if (mounted) {
@@ -119,9 +127,13 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final title = widget.showUncategorized
+        ? 'Sin colección'
+        : widget.collection!.name;
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.collection.name),
+        title: Text(title),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -143,6 +155,33 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
   }
 
   Widget _buildEmptyState() {
+    if (widget.showUncategorized) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              Icons.check_circle_outline,
+              size: 100,
+              color: Colors.green[300],
+            ),
+            const SizedBox(height: UIConstants.defaultPadding),
+            Text(
+              'Todas las cartas organizadas',
+              style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                color: Colors.grey[600],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'No hay cartas sin colección',
+              style: TextStyle(color: Colors.grey[500]),
+            ),
+          ],
+        ),
+      );
+    }
+
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -321,6 +360,8 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
         final inventoryCard = _cards[index];
         return _InventoryCardWidget(
           inventoryCard: inventoryCard,
+          showUncategorized: widget.showUncategorized,
+          collectionId: widget.collection?.id,
           onTap: () {
             Navigator.push(
               context,
@@ -341,49 +382,141 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
               ),
             ).then((_) => _loadCards());
           },
-          onRemove: () async {
-            final confirmed = await showDialog<bool>(
-              context: context,
-              builder: (context) => AlertDialog(
-                title: const Text('Quitar de colección'),
-                content: Text(
-                  '¿Quitar ${inventoryCard.cardData.name} de "${widget.collection.name}"?\n\nLa carta permanecerá en el inventario.',
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context, false),
-                    child: const Text('Cancelar'),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.pop(context, true),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.red,
-                    ),
-                    child: const Text('Quitar'),
-                  ),
-                ],
-              ),
-            );
-
-            if (confirmed == true) {
-              await context.read<CollectionProvider>().removeCardFromCollection(
-                inventoryCard.cardData.id,
-                widget.collection.id!,
-              );
-              _loadCards();
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Carta quitada de la colección'),
-                    backgroundColor: Colors.orange,
-                  ),
-                );
-              }
+          onAction: () async {
+            if (widget.showUncategorized) {
+              await _showAddToCollectionDialog(inventoryCard);
+            } else {
+              await _showRemoveFromCollectionDialog(inventoryCard);
             }
+            _loadCards();
           },
         );
       },
     );
+  }
+
+  Future<void> _showAddToCollectionDialog(InventoryCard inventoryCard) async {
+    final collectionProvider = context.read<CollectionProvider>();
+    await collectionProvider.loadCollections();
+
+    if (!mounted) return;
+
+    if (collectionProvider.collections.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No tienes colecciones. Créalas primero.'),
+        ),
+      );
+      return;
+    }
+
+    final selectedCollections = <int>{};
+
+    await showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Añadir a colección'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: collectionProvider.collections.length,
+              itemBuilder: (context, index) {
+                final collection = collectionProvider.collections[index];
+                final isSelected = selectedCollections.contains(collection.id);
+
+                return CheckboxListTile(
+                  title: Text(collection.name),
+                  subtitle: collection.description != null
+                      ? Text(collection.description!)
+                      : null,
+                  value: isSelected,
+                  onChanged: (bool? value) {
+                    setDialogState(() {
+                      if (value == true) {
+                        selectedCollections.add(collection.id!);
+                      } else {
+                        selectedCollections.remove(collection.id);
+                      }
+                    });
+                  },
+                );
+              },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancelar'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                for (var collectionId in selectedCollections) {
+                  await collectionProvider.addCardToCollection(
+                    inventoryCard.cardData.id,
+                    collectionId,
+                  );
+                }
+
+                if (context.mounted) {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Añadida a ${selectedCollections.length} colección(es)',
+                      ),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+                }
+              },
+              child: const Text('Guardar'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showRemoveFromCollectionDialog(InventoryCard inventoryCard) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Quitar de colección'),
+        content: Text(
+          '¿Quitar ${inventoryCard.cardData.name} de "${widget.collection!.name}"?\n\nLa carta permanecerá en el inventario.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(
+              foregroundColor: Colors.red,
+            ),
+            child: const Text('Quitar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await context.read<CollectionProvider>().removeCardFromCollection(
+        inventoryCard.cardData.id,
+        widget.collection!.id!,
+      );
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Carta quitada de la colección'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+    }
   }
 }
 
@@ -433,15 +566,19 @@ class _StatCard extends StatelessWidget {
 
 class _InventoryCardWidget extends StatelessWidget {
   final InventoryCard inventoryCard;
+  final bool showUncategorized;
+  final int? collectionId;
   final VoidCallback onTap;
   final VoidCallback onEdit;
-  final VoidCallback onRemove;
+  final VoidCallback onAction;
 
   const _InventoryCardWidget({
     required this.inventoryCard,
+    required this.showUncategorized,
+    this.collectionId,
     required this.onTap,
     required this.onEdit,
-    required this.onRemove,
+    required this.onAction,
   });
 
   void _showOptions(BuildContext context) {
@@ -468,11 +605,19 @@ class _InventoryCardWidget extends StatelessWidget {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.remove_circle_outline, color: Colors.orange),
-              title: const Text('Quitar de colección', style: TextStyle(color: Colors.orange)),
+              leading: Icon(
+                showUncategorized ? Icons.folder_open : Icons.remove_circle_outline,
+                color: showUncategorized ? Colors.blue : Colors.orange,
+              ),
+              title: Text(
+                showUncategorized ? 'Añadir a colección' : 'Quitar de colección',
+                style: TextStyle(
+                  color: showUncategorized ? Colors.blue : Colors.orange,
+                ),
+              ),
               onTap: () {
                 Navigator.pop(context);
-                onRemove();
+                onAction();
               },
             ),
             const SizedBox(height: 8),

@@ -72,4 +72,15 @@ class CollectionRepository {
     );
     return results.map((row) => row['collection_id'] as int).toList();
   }
+
+  Future<List<String>> getCardIdsInCollection(int collectionId) async {
+    final db = await _db.database;
+    final results = await db.query(
+      'card_collections',
+      columns: ['card_id'],
+      where: 'collection_id = ?',
+      whereArgs: [collectionId],
+    );
+    return results.map((row) => row['card_id'] as String).toList();
+  }
 }
