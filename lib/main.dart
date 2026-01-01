@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:tcgmasterdex/providers/collection_provider.dart';
 import 'package:tcgmasterdex/providers/inventory_provider.dart';
 import 'dart:io' show Platform;
 import 'screens/home_screen.dart';
@@ -24,6 +25,7 @@ class TCGMasterDexApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => InventoryProvider()),
+        ChangeNotifierProvider(create: (_) => CollectionProvider()),
       ],
       child: MaterialApp(
         title: 'TCGMasterDex',

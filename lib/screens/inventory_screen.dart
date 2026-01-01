@@ -7,11 +7,11 @@ import 'package:tcgmasterdex/screens/edit_card_screen.dart';
 import 'package:tcgmasterdex/models/inventory_card.dart';
 import 'package:tcgmasterdex/providers/inventory_provider.dart';
 
-class CollectionScreen extends StatefulWidget {
-  const CollectionScreen({super.key});
+class InventoryScreen extends StatefulWidget {
+  const InventoryScreen({super.key});
 
   @override
-  State<CollectionScreen> createState() => _CollectionScreenState();
+  State<InventoryScreen> createState() => _InventoryScreenState();
 }
 
 enum SortOption {
@@ -24,7 +24,7 @@ enum SortOption {
   setName,
 }
 
-class _CollectionScreenState extends State<CollectionScreen> {
+class _InventoryScreenState extends State<InventoryScreen> {
   SortOption _currentSort = SortOption.dateNewest;
 
   @override
