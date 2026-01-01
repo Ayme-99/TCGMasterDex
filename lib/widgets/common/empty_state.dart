@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tcgmasterdex/config/constants.dart';
 
 class EmptyState extends StatelessWidget {
   final IconData icon;
@@ -18,7 +19,7 @@ class EmptyState extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24.0),
+        padding: const EdgeInsets.all(UIConstants.largePadding),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -27,7 +28,7 @@ class EmptyState extends StatelessWidget {
               size: 100,
               color: Colors.grey[400],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: UIConstants.defaultPadding),
             Text(
               title,
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
@@ -41,7 +42,7 @@ class EmptyState extends StatelessWidget {
               style: TextStyle(color: Colors.grey[500]),
             ),
             if (action != null) ...[
-              const SizedBox(height: 24),
+              const SizedBox(height: UIConstants.largePadding),
               action!,
             ],
           ],

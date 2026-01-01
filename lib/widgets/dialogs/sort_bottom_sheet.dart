@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tcgmasterdex/config/constants.dart';
 
 class SortBottomSheet<T extends Enum> extends StatelessWidget {
   final T currentSort;
@@ -20,7 +21,7 @@ class SortBottomSheet<T extends Enum> extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         const Padding(
-          padding: EdgeInsets.all(16.0),
+          padding: EdgeInsets.all(UIConstants.defaultPadding),
           child: Text(
             'Ordenar por',
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
@@ -40,7 +41,7 @@ class SortBottomSheet<T extends Enum> extends StatelessWidget {
             Navigator.pop(context);
           },
         )),
-        const SizedBox(height: 16),
+        const SizedBox(height: UIConstants.defaultPadding),
       ],
     );
   }

@@ -6,7 +6,7 @@ class InventoryCard {
   final String id;
   final PokemonCard cardData;
   final double? purchasePrice;
-  final double? marketPrice; // <- NUEVO: Precio de mercado guardado
+  final double? marketPrice;
   final DateTime? purchaseDate;
   final int quantity;
   final String? notes;
@@ -17,7 +17,7 @@ class InventoryCard {
     required this.id,
     required this.cardData,
     this.purchasePrice,
-    this.marketPrice, // <- NUEVO
+    this.marketPrice,
     this.purchaseDate,
     this.quantity = 1,
     this.notes,
@@ -35,7 +35,7 @@ class InventoryCard {
       'rarity': cardData.rarity,
       'image_url': cardData.imageUrl,
       'purchase_price': purchasePrice,
-      'market_price': marketPrice, // <- NUEVO
+      'market_price': marketPrice,
       'purchase_date': purchaseDate?.toIso8601String(),
       'quantity': quantity,
       'notes': notes,
@@ -50,7 +50,7 @@ class InventoryCard {
       id: map['id'],
       cardData: PokemonCard.fromJson(json.decode(map['card_data'])),
       purchasePrice: map['purchase_price']?.toDouble(),
-      marketPrice: map['market_price']?.toDouble(), // <- NUEVO
+      marketPrice: map['market_price']?.toDouble(),
       purchaseDate: map['purchase_date'] != null
           ? DateTime.parse(map['purchase_date'])
           : null,

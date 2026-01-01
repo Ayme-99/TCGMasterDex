@@ -99,7 +99,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           const Padding(
-            padding: EdgeInsets.all(16.0),
+            padding: EdgeInsets.all(UIConstants.defaultPadding),
             child: Text(
               'Ordenar por',
               style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
@@ -119,7 +119,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
               Navigator.pop(context);
             },
           )),
-          const SizedBox(height: 16),
+          const SizedBox(height: UIConstants.defaultPadding),
         ],
       ),
     );
@@ -155,9 +155,9 @@ class _CollectionScreenState extends State<CollectionScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   const Icon(Icons.error_outline, size: 64, color: Colors.red),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: UIConstants.defaultPadding),
                   Text('Error: ${provider.error}'),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: UIConstants.defaultPadding),
                   ElevatedButton(
                     onPressed: () => provider.loadCards(),
                     child: const Text('Reintentar'),
@@ -177,7 +177,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
                     size: 100,
                     color: Colors.grey[400],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: UIConstants.defaultPadding),
                   Text(
                     'Inventario vacío',
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
@@ -201,7 +201,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
             children: [
               // Header con estadísticas
               Container(
-                padding: const EdgeInsets.all(16),
+                padding: const EdgeInsets.all(UIConstants.defaultPadding),
                 color: Theme.of(context).colorScheme.primaryContainer,
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
@@ -222,7 +222,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
 
               // Indicador de ordenamiento actual
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: UIConstants.defaultPadding, vertical: 8),
                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 child: Row(
                   children: [
@@ -420,7 +420,7 @@ class _InventoryCardWidget extends StatelessWidget {
                 Expanded(
                   child: Center(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(0, 16.0, 0, 0),
+                      padding: const EdgeInsets.fromLTRB(0, UIConstants.defaultPadding, 0, 0),
                       child: CachedNetworkImage(
                         imageUrl: card.imageUrl,
                         fit: BoxFit.contain,

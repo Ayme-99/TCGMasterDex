@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tcgmasterdex/config/constants.dart';
 import 'package:tcgmasterdex/screens/collection_screen.dart';
 import 'search_screen.dart';
 import 'stats_screen.dart';
@@ -125,7 +126,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
       body: Padding(
-        padding: const EdgeInsets.all(16.0),
+        padding: const EdgeInsets.all(UIConstants.defaultPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -153,19 +154,19 @@ class _HomeScreenState extends State<HomeScreen> {
               onSubmitted: (_) => _navigateToSearch(),
               onChanged: (value) => setState(() {}),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: UIConstants.largePadding),
 
             // Accesos rápidos
             Text(
               'Accesos rápidos',
               style: Theme.of(context).textTheme.titleLarge,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: UIConstants.defaultPadding),
             Expanded(
               child: GridView.count(
                 crossAxisCount: 2,
-                mainAxisSpacing: 16,
-                crossAxisSpacing: 16,
+                mainAxisSpacing: UIConstants.defaultPadding,
+                crossAxisSpacing: UIConstants.defaultPadding,
                 children: [
                   _QuickAccessCard(
                     icon: Icons.add_circle_outline,
@@ -243,7 +244,7 @@ class _QuickAccessCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: Padding(
-          padding: const EdgeInsets.all(16.0),
+          padding: const EdgeInsets.all(UIConstants.defaultPadding),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [

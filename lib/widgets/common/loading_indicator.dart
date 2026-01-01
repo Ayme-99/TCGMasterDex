@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:tcgmasterdex/config/constants.dart';
 
 class LoadingIndicator extends StatelessWidget {
   final String? message;
@@ -13,7 +14,7 @@ class LoadingIndicator extends StatelessWidget {
         children: [
           const CircularProgressIndicator(),
           if (message != null) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: UIConstants.defaultPadding),
             Text(message!),
           ],
         ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:tcgmasterdex/config/constants.dart';
 import '../models/inventory_card.dart';
 import '../providers/inventory_provider.dart';
 
@@ -115,7 +116,7 @@ class _EditCardScreenState extends State<EditCardScreen> {
           children: [
             // Imagen y nombre
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(UIConstants.defaultPadding),
               color: Theme.of(context).colorScheme.surfaceVariant,
               child: Row(
                 children: [
@@ -136,7 +137,7 @@ class _EditCardScreenState extends State<EditCardScreen> {
                       child: Center(child: Icon(Icons.broken_image)),
                     ),
                   ),
-                  const SizedBox(width: 16),
+                  const SizedBox(width: UIConstants.defaultPadding),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -163,7 +164,7 @@ class _EditCardScreenState extends State<EditCardScreen> {
 
             // Formulario
             Padding(
-              padding: const EdgeInsets.all(16.0),
+              padding: const EdgeInsets.all(UIConstants.defaultPadding),
               child: Form(
                 key: _formKey,
                 child: Column(
@@ -175,7 +176,7 @@ class _EditCardScreenState extends State<EditCardScreen> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: UIConstants.defaultPadding),
 
                     // Precio de compra
                     TextFormField(
@@ -190,7 +191,7 @@ class _EditCardScreenState extends State<EditCardScreen> {
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     ),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: UIConstants.defaultPadding),
 
                     // Cantidad
                     TextFormField(
@@ -213,7 +214,7 @@ class _EditCardScreenState extends State<EditCardScreen> {
                       },
                     ),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: UIConstants.defaultPadding),
 
                     // Fecha de compra
                     InkWell(
@@ -245,7 +246,7 @@ class _EditCardScreenState extends State<EditCardScreen> {
                       ),
                     ),
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: UIConstants.defaultPadding),
 
                     // Notas
                     TextFormField(
@@ -260,7 +261,7 @@ class _EditCardScreenState extends State<EditCardScreen> {
                       maxLines: 3,
                     ),
 
-                    const SizedBox(height: 24),
+                    const SizedBox(height: UIConstants.largePadding),
 
                     // Botones
                     Row(
@@ -271,7 +272,7 @@ class _EditCardScreenState extends State<EditCardScreen> {
                             child: const Text('Cancelar'),
                           ),
                         ),
-                        const SizedBox(width: 16),
+                        const SizedBox(width: UIConstants.defaultPadding),
                         Expanded(
                           child: ElevatedButton(
                             onPressed: _isLoading ? null : _saveChanges,

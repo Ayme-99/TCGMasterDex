@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:tcgmasterdex/config/constants.dart';
 import '../providers/inventory_provider.dart';
 import '../widgets/common/loading_indicator.dart';
 import '../widgets/common/empty_state.dart';
@@ -70,24 +71,24 @@ class _StatsScreenState extends State<StatsScreen> {
         onRefresh: _loadStats,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(UIConstants.defaultPadding),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               // Resumen general
               _buildSummarySection(),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: UIConstants.largePadding),
 
               // Inversión
               _buildInvestmentSection(),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: UIConstants.largePadding),
 
 
               _buildMarketValueSection(),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: UIConstants.largePadding),
               // Detalles
               _buildDetailsSection(),
             ],
@@ -104,7 +105,7 @@ class _StatsScreenState extends State<StatsScreen> {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(UIConstants.defaultPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -123,7 +124,7 @@ class _StatsScreenState extends State<StatsScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: UIConstants.defaultPadding),
             if (hasMarketValue) ...[
               Center(
                 child: Column(
@@ -142,7 +143,7 @@ class _StatsScreenState extends State<StatsScreen> {
                         color: Colors.grey[600],
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: UIConstants.defaultPadding),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                       decoration: BoxDecoration(
@@ -178,7 +179,7 @@ class _StatsScreenState extends State<StatsScreen> {
             ] else ...[
               Center(
                 child: Padding(
-                  padding: const EdgeInsets.all(16.0),
+                  padding: const EdgeInsets.all(UIConstants.defaultPadding),
                   child: Column(
                     children: [
                       Icon(
@@ -214,7 +215,7 @@ class _StatsScreenState extends State<StatsScreen> {
   Widget _buildSummarySection() {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(UIConstants.defaultPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -233,7 +234,7 @@ class _StatsScreenState extends State<StatsScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: UIConstants.defaultPadding),
             Row(
               children: [
                 Expanded(
@@ -267,7 +268,7 @@ class _StatsScreenState extends State<StatsScreen> {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(UIConstants.defaultPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -286,7 +287,7 @@ class _StatsScreenState extends State<StatsScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: UIConstants.defaultPadding),
             if (hasInvestment) ...[
               Center(
                 child: Column(
@@ -311,7 +312,7 @@ class _StatsScreenState extends State<StatsScreen> {
             ] else ...[
               Center(
                 child: Padding(
-                  padding: const EdgeInsets.all(16.0),
+                  padding: const EdgeInsets.all(UIConstants.defaultPadding),
                   child: Column(
                     children: [
                       Icon(
@@ -363,7 +364,7 @@ class _StatsScreenState extends State<StatsScreen> {
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(UIConstants.defaultPadding),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -382,7 +383,7 @@ class _StatsScreenState extends State<StatsScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: UIConstants.defaultPadding),
             _DetailRow(
               icon: Icons.analytics,
               label: 'Precio promedio',
@@ -425,7 +426,7 @@ class _StatCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(UIConstants.defaultPadding),
       decoration: BoxDecoration(
         color: color.withOpacity(0.1),
         borderRadius: BorderRadius.circular(12),

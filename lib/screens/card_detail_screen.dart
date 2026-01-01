@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:tcgmasterdex/config/constants.dart';
 import 'package:tcgmasterdex/widgets/pokemon_card.dart';
 import '../services/tcgdex_service.dart';
 import '../providers/inventory_provider.dart';
@@ -54,7 +55,7 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
         });
       }
     } catch (e) {
-      print('Error cargando detalles: $e');
+      // print('Error cargando detalles: $e');
       if (mounted) {
         setState(() => _loadingDetails = false);
       }
@@ -150,7 +151,7 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
         actions: [
           if (_isInInventory)
             Padding(
-              padding: const EdgeInsets.all(8.0),
+              padding: const EdgeInsets.all(UIConstants.smallPadding),
               child: Chip(
                 label: const Text('En inventario'),
                 backgroundColor: Colors.green.withOpacity(0.2),
@@ -184,7 +185,7 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(Icons.broken_image, size: 100, color: Colors.grey),
-                          SizedBox(height: 16),
+                          SizedBox(height: UIConstants.defaultPadding),
                           Text('Imagen no disponible'),
                         ],
                       ),
@@ -195,7 +196,7 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
             ),
 
             Padding(
-              padding: const EdgeInsets.all(16.0),
+              padding: const EdgeInsets.all(UIConstants.defaultPadding),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -206,7 +207,7 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: UIConstants.smallPadding),
 
                   // Número e ID
                   Row(
@@ -225,7 +226,7 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: UIConstants.smallPadding),
                       Text(
                         'ID: ${widget.card.id}',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
@@ -235,19 +236,19 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                     ],
                   ),
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: UIConstants.largePadding),
 
                   // Detalles de la carta
                   if (_loadingDetails)
                     const Center(
                       child: Padding(
-                        padding: EdgeInsets.all(16.0),
+                        padding: EdgeInsets.all(UIConstants.defaultPadding),
                         child: CircularProgressIndicator(),
                       ),
                     )
                   else if (_cardDetails != null) ...[
                     const Divider(),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: UIConstants.defaultPadding),
                     Text(
                       'Información de la carta',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -293,9 +294,9 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
 
                     // Precio
                     if (_cardDetails!['pricing'] != null) ...[
-                      const SizedBox(height: 8),
+                      const SizedBox(height: UIConstants.smallPadding),
                       const Divider(),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: UIConstants.smallPadding),
                       Text(
                         'Precio de mercado estimado',
                         style: Theme.of(context).textTheme.titleMedium?.copyWith(
@@ -310,22 +311,22 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                         ),
                     ],
 
-                    const SizedBox(height: 16),
+                    const SizedBox(height: UIConstants.defaultPadding),
                   ],
 
-                  const SizedBox(height: 24),
+                  const SizedBox(height: UIConstants.largePadding),
 
                   // Formulario para añadir al inventario
                   if (!_isInInventory) ...[
                     const Divider(),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: UIConstants.defaultPadding),
                     Text(
                       'Añadir al inventario',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: UIConstants.defaultPadding),
 
                     Form(
                       key: _formKey,
@@ -344,7 +345,7 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
                           ),
 
-                          const SizedBox(height: 16),
+                          const SizedBox(height: UIConstants.defaultPadding),
 
                           // Cantidad
                           TextFormField(
@@ -367,7 +368,7 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                             },
                           ),
 
-                          const SizedBox(height: 16),
+                          const SizedBox(height: UIConstants.defaultPadding),
 
                           // Fecha de compra
                           InkWell(
@@ -387,7 +388,7 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                             ),
                           ),
 
-                          const SizedBox(height: 16),
+                          const SizedBox(height: UIConstants.defaultPadding),
 
                           // Notas
                           TextFormField(
@@ -402,7 +403,7 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                             maxLines: 3,
                           ),
 
-                          const SizedBox(height: 24),
+                          const SizedBox(height: UIConstants.largePadding),
 
                           // Botón añadir
                           SizedBox(
@@ -425,43 +426,6 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
                                 backgroundColor: Theme.of(context).colorScheme.primary,
                                 foregroundColor: Colors.white,
                               ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ] else ...[
-                    // Ya está en inventario
-                    const Divider(),
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.green.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.green.withOpacity(0.3)),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.check_circle, color: Colors.green, size: 32),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Ya tienes esta carta',
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  'Puedes verla en "Mis Colecciones"',
-                                  style: TextStyle(color: Colors.grey[700]),
-                                ),
-                              ],
                             ),
                           ),
                         ],
