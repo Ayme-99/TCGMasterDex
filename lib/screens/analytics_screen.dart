@@ -124,6 +124,8 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
               const SizedBox(height: UIConstants.largePadding),
               _buildSetDistribution(),
               const SizedBox(height: UIConstants.largePadding),
+              _buildPriceDistribution(),
+              const SizedBox(height: UIConstants.largePadding),
               _buildInsights(),
             ],
           ),
@@ -390,6 +392,136 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
                     LinearProgressIndicator(
                       value: percentage / 100,
                       backgroundColor: Colors.grey[200],
+                      minHeight: 8,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                  ],
+                ),
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPriceDistribution() {
+    final provider = context.read<InventoryProvider>();
+    final cardsWithMarketPrice = provider.cards
+        .where((c) => c.marketPrice != null)
+        .toList();
+
+    if (cardsWithMarketPrice.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    // Definir rangos de precio
+    final ranges = {
+      'Bajo (<1€)': 0,
+      'Medio (1-5€)': 0,
+      'Alto (5-20€)': 0,
+      'Premium (20-50€)': 0,
+      'Ultra (>50€)': 0,
+    };
+
+    for (var card in cardsWithMarketPrice) {
+      final price = card.marketPrice!;
+      final totalValue = price * card.quantity;
+
+      if (price < 1) {
+        ranges['Bajo (<1€)'] = ranges['Bajo (<1€)']! + card.quantity;
+      } else if (price < 5) {
+        ranges['Medio (1-5€)'] = ranges['Medio (1-5€)']! + card.quantity;
+      } else if (price < 20) {
+        ranges['Alto (5-20€)'] = ranges['Alto (5-20€)']! + card.quantity;
+      } else if (price < 50) {
+        ranges['Premium (20-50€)'] = ranges['Premium (20-50€)']! + card.quantity;
+      } else {
+        ranges['Ultra (>50€)'] = ranges['Ultra (>50€)']! + card.quantity;
+      }
+    }
+
+    // Filtrar rangos vacíos
+    final nonEmptyRanges = Map.fromEntries(
+      ranges.entries.where((e) => e.value > 0),
+    );
+
+    if (nonEmptyRanges.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    final totalCards = nonEmptyRanges.values.fold<int>(0, (sum, val) => sum + val);
+
+    final colors = {
+      'Bajo (<1€)': Colors.grey,
+      'Medio (1-5€)': Colors.blue,
+      'Alto (5-20€)': Colors.orange,
+      'Premium (20-50€)': Colors.purple,
+      'Ultra (>50€)': Colors.amber,
+    };
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(UIConstants.defaultPadding),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.money,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Distribución de Precios',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: UIConstants.defaultPadding),
+            ...nonEmptyRanges.entries.map((entry) {
+              final percentage = (entry.value / totalCards * 100);
+              final color = colors[entry.key]!;
+
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              width: 16,
+                              height: 16,
+                              decoration: BoxDecoration(
+                                color: color,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              entry.key,
+                              style: const TextStyle(fontWeight: FontWeight.w500),
+                            ),
+                          ],
+                        ),
+                        Text(
+                          '${entry.value} cartas (${percentage.toStringAsFixed(0)}%)',
+                          style: TextStyle(color: Colors.grey[600]),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    LinearProgressIndicator(
+                      value: percentage / 100,
+                      backgroundColor: Colors.grey[200],
+                      color: color,
                       minHeight: 8,
                       borderRadius: BorderRadius.circular(4),
                     ),

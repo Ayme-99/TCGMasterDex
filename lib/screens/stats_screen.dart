@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:tcgmasterdex/config/constants.dart';
+import 'package:tcgmasterdex/models/inventory_card.dart';
 import '../providers/inventory_provider.dart';
 import '../widgets/common/loading_indicator.dart';
 import '../widgets/common/empty_state.dart';
@@ -89,6 +90,11 @@ class _StatsScreenState extends State<StatsScreen> {
               _buildMarketValueSection(),
 
               const SizedBox(height: UIConstants.largePadding),
+
+              _buildProfitLossSection(),
+
+              const SizedBox(height: UIConstants.largePadding),
+
               // Detalles
               _buildDetailsSection(),
             ],
@@ -408,6 +414,115 @@ class _StatsScreenState extends State<StatsScreen> {
       ),
     );
   }
+
+  Widget _buildProfitLossSection() {
+    final provider = context.read<InventoryProvider>();
+    final cardsWithPrices = provider.cards
+        .where((c) => c.purchasePrice != null && c.marketPrice != null)
+        .toList();
+
+    if (cardsWithPrices.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    // Calcular profit/loss por carta
+    final cardProfits = cardsWithPrices.map((card) {
+      final investment = card.purchasePrice! * card.quantity;
+      final marketValue = card.marketPrice! * card.quantity;
+      final profit = marketValue - investment;
+      final profitPercentage = (profit / investment * 100);
+
+      return {
+        'card': card,
+        'profit': profit,
+        'percentage': profitPercentage,
+      };
+    }).toList();
+
+    // Ordenar por profit (mayor a menor)
+    cardProfits.sort((a, b) => (b['profit'] as double).compareTo(a['profit'] as double));
+
+    // Top 5 winners y Top 5 losers
+    final topWinners = cardProfits.take(5).toList();
+    final topLosers = cardProfits.reversed.take(5).toList().reversed.toList();
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(UIConstants.defaultPadding),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.trending_up,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Top Ganancias/Pérdidas',
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: UIConstants.defaultPadding),
+
+            // Top Winners
+            Text(
+              '🏆 Mayores Ganancias',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: Colors.green,
+              ),
+            ),
+            const SizedBox(height: 8),
+            ...topWinners.map((item) {
+              final card = item['card'] as InventoryCard;
+              final profit = item['profit'] as double;
+              final percentage = item['percentage'] as double;
+
+              return _ProfitLossCard(
+                cardName: card.cardData.name,
+                setName: card.cardData.setName,
+                profit: profit,
+                percentage: percentage,
+                isPositive: true,
+              );
+            }),
+
+            const SizedBox(height: UIConstants.defaultPadding),
+            const Divider(),
+            const SizedBox(height: UIConstants.defaultPadding),
+
+            // Top Losers
+            Text(
+              '📉 Mayores Pérdidas',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: Colors.red,
+              ),
+            ),
+            const SizedBox(height: 8),
+            ...topLosers.map((item) {
+              final card = item['card'] as InventoryCard;
+              final profit = item['profit'] as double;
+              final percentage = item['percentage'] as double;
+
+              return _ProfitLossCard(
+                cardName: card.cardData.name,
+                setName: card.cardData.setName,
+                profit: profit,
+                percentage: percentage,
+                isPositive: false,
+              );
+            }),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _StatCard extends StatelessWidget {
@@ -506,6 +621,149 @@ class _DetailRow extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ProfitLossRow extends StatelessWidget {
+  final String cardName;
+  final double profit;
+  final double profitPercent;
+  final bool isPositive;
+
+  const _ProfitLossRow({
+    required this.cardName,
+    required this.profit,
+    required this.profitPercent,
+    required this.isPositive,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isPositive ? Colors.green : Colors.red;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              cardName,
+              style: const TextStyle(fontWeight: FontWeight.w500),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '${profit >= 0 ? '+' : ''}${profit.toStringAsFixed(2)}€',
+                style: TextStyle(
+                  color: color,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+              ),
+              Text(
+                '${profitPercent >= 0 ? '+' : ''}${profitPercent.toStringAsFixed(0)}%',
+                style: TextStyle(
+                  color: color,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProfitLossCard extends StatelessWidget {
+  final String cardName;
+  final String setName;
+  final double profit;
+  final double percentage;
+  final bool isPositive;
+
+  const _ProfitLossCard({
+    required this.cardName,
+    required this.setName,
+    required this.profit,
+    required this.percentage,
+    required this.isPositive,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isPositive ? Colors.green : Colors.red;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: color.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: color.withOpacity(0.3)),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              isPositive ? Icons.arrow_upward : Icons.arrow_downward,
+              color: color,
+              size: 20,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    cardName,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  Text(
+                    setName,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Colors.grey[600],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '${profit >= 0 ? '+' : ''}${profit.toStringAsFixed(2)}€',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    color: color,
+                    fontSize: 14,
+                  ),
+                ),
+                Text(
+                  '${percentage >= 0 ? '+' : ''}${percentage.toStringAsFixed(1)}%',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: color,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
