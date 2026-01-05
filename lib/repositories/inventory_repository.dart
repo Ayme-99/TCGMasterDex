@@ -10,7 +10,7 @@ class InventoryRepository {
   Future<void> addCard({
     required PokemonCard card,
     double? purchasePrice,
-    double? marketPrice, // <- NUEVO
+    double? marketPrice,
     DateTime? purchaseDate,
     int quantity = 1,
     String? notes,
@@ -20,7 +20,7 @@ class InventoryRepository {
       id: card.id,
       cardData: card,
       purchasePrice: purchasePrice,
-      marketPrice: marketPrice, // <- NUEVO
+      marketPrice: marketPrice,
       purchaseDate: purchaseDate,
       quantity: quantity,
       notes: notes,

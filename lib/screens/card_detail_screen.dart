@@ -1,7 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:tcgmasterdex/config/constants.dart';
+import 'package:tcgmasterdex/database/database_helper.dart';
 import 'package:tcgmasterdex/providers/collection_provider.dart';
 import 'package:tcgmasterdex/widgets/pokemon_card.dart';
 import '../services/tcgdex_service.dart';
@@ -55,10 +58,40 @@ class _CardDetailScreenState extends State<CardDetailScreen> {
           _loadingDetails = false;
         });
       }
+
+      _updateCardRarity();
     } catch (e) {
       // print('Error cargando detalles: $e');
       if (mounted) {
         setState(() => _loadingDetails = false);
+      }
+    }
+  }
+
+  Future<void> _updateCardRarity() async {
+    if (_cardDetails != null && _cardDetails!['rarity'] != null) {
+      final rarity = _cardDetails!['rarity'] as String;
+
+      // Actualizar en la base de datos si la carta ya está en inventario
+      if (_isInInventory) {
+        final provider = context.read<InventoryProvider>();
+        final card = provider.cards.firstWhere(
+              (c) => c.cardData.id == widget.card.id,
+          orElse: () => provider.cards.first,
+        );
+
+        if (card.cardData.id == widget.card.id) {
+          // Actualizar card_data en la base de datos
+          final updatedCardData = widget.card.toJson();
+          updatedCardData['rarity'] = rarity;
+
+          await DatabaseHelper.instance.updateCard(
+            widget.card.id,
+            {'card_data': jsonEncode(updatedCardData)},
+          );
+
+          print('✅ Rareza actualizada: $rarity para ${widget.card.name}');
+        }
       }
     }
   }
