@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:tcgmasterdex/config/constants.dart';
+import 'package:tcgmasterdex/screens/analytics_screen.dart';
 import 'package:tcgmasterdex/screens/inventory_screen.dart';
 import 'package:tcgmasterdex/screens/collections_screen.dart';
 import 'search_screen.dart';
@@ -118,6 +119,20 @@ class _HomeScreenState extends State<HomeScreen> {
                   context,
                   MaterialPageRoute(
                     builder: (context) => const StatsScreen(),
+                  ),
+                );
+              },
+            ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.analytics),
+              title: const Text('Análisis'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => const AnalyticsScreen(),
                   ),
                 );
               },
