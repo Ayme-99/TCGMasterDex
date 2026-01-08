@@ -27,6 +27,8 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
   List<InventoryCard> _cards = [];
   bool _isLoading = true;
   Map<String, dynamic> _stats = {};
+  bool _isSelectionMode = false;
+  Set<String> _selectedCardIds = {};
 
   @override
   void initState() {
@@ -34,6 +36,104 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadCards();
     });
+  }
+
+  void _toggleSelectionMode() {
+    setState(() {
+      _isSelectionMode = !_isSelectionMode;
+      if (!_isSelectionMode) {
+        _selectedCardIds.clear();
+      }
+    });
+  }
+
+  void _toggleCardSelection(String cardId) {
+    setState(() {
+      if (_selectedCardIds.contains(cardId)) {
+        _selectedCardIds.remove(cardId);
+      } else {
+        _selectedCardIds.add(cardId);
+      }
+    });
+  }
+
+  void _selectAll() {
+    setState(() {
+      _selectedCardIds = _cards.map((c) => c.cardData.id).toSet();
+    });
+  }
+
+  void _deselectAll() {
+    setState(() {
+      _selectedCardIds.clear();
+    });
+  }
+
+  Future<void> _deleteSelected() async {
+    if (_selectedCardIds.isEmpty) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Eliminar selección'),
+        content: Text(
+          widget.showUncategorized
+              ? '¿Eliminar ${_selectedCardIds.length} carta(s) del inventario?\n\nEsta acción no se puede deshacer.'
+              : '¿Quitar ${_selectedCardIds.length} carta(s) de "${widget.collection!.name}"?\n\nLas cartas permanecerán en el inventario.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(
+              foregroundColor: Colors.red,
+            ),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      final collectionProvider = context.read<CollectionProvider>();
+      final inventoryProvider = context.read<InventoryProvider>();
+
+      for (var cardId in _selectedCardIds) {
+        if (widget.showUncategorized) {
+          // Eliminar del inventario
+          await inventoryProvider.deleteCard(cardId);
+        } else {
+          // Quitar de la colección
+          await collectionProvider.removeCardFromCollection(
+            cardId,
+            widget.collection!.id!,
+          );
+        }
+      }
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              widget.showUncategorized
+                  ? '${_selectedCardIds.length} carta(s) eliminadas'
+                  : '${_selectedCardIds.length} carta(s) quitadas de la colección',
+            ),
+            backgroundColor: Colors.orange,
+          ),
+        );
+
+        setState(() {
+          _isSelectionMode = false;
+          _selectedCardIds.clear();
+        });
+
+        _loadCards();
+      }
+    }
   }
 
   Future<void> _loadCards() async {
@@ -133,12 +233,47 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(title),
+        title: Text(
+          _isSelectionMode
+              ? '${_selectedCardIds.length} seleccionada(s)'
+              : title,
+        ),
+        leading: _isSelectionMode
+            ? IconButton(
+          icon: const Icon(Icons.close),
+          onPressed: _toggleSelectionMode,
+        )
+            : null,
         actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _loadCards,
-          ),
+          if (_isSelectionMode) ...[
+            if (_selectedCardIds.length == _cards.length)
+              IconButton(
+                icon: const Icon(Icons.deselect),
+                onPressed: _deselectAll,
+                tooltip: 'Deseleccionar todo',
+              )
+            else
+              IconButton(
+                icon: const Icon(Icons.select_all),
+                onPressed: _selectAll,
+                tooltip: 'Seleccionar todo',
+              ),
+            IconButton(
+              icon: const Icon(Icons.delete),
+              onPressed: _selectedCardIds.isEmpty ? null : _deleteSelected,
+              tooltip: 'Eliminar selección',
+            ),
+          ] else ...[
+            IconButton(
+              icon: const Icon(Icons.checklist),
+              onPressed: _toggleSelectionMode,
+              tooltip: 'Selección múltiple',
+            ),
+            IconButton(
+              icon: const Icon(Icons.refresh),
+              onPressed: _loadCards,
+            ),
+          ],
         ],
       ),
       body: _isLoading
@@ -147,7 +282,7 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
           ? _buildEmptyState()
           : Column(
         children: [
-          _buildStatsHeader(),
+          if (!_isSelectionMode) _buildStatsHeader(),
           Expanded(child: _buildCardGrid()),
         ],
       ),
@@ -358,19 +493,27 @@ class _CollectionDetailScreenState extends State<CollectionDetailScreen> {
       itemCount: _cards.length,
       itemBuilder: (context, index) {
         final inventoryCard = _cards[index];
+        final isSelected = _selectedCardIds.contains(inventoryCard.cardData.id);
+
         return _InventoryCardWidget(
           inventoryCard: inventoryCard,
           showUncategorized: widget.showUncategorized,
           collectionId: widget.collection?.id,
+          isSelectionMode: _isSelectionMode,
+          isSelected: isSelected,
           onTap: () {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => CardDetailScreen(
-                  card: inventoryCard.cardData,
+            if (_isSelectionMode) {
+              _toggleCardSelection(inventoryCard.cardData.id);
+            } else {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => CardDetailScreen(
+                    card: inventoryCard.cardData,
+                  ),
                 ),
-              ),
-            );
+              );
+            }
           },
           onEdit: () {
             Navigator.push(
@@ -568,6 +711,8 @@ class _InventoryCardWidget extends StatelessWidget {
   final InventoryCard inventoryCard;
   final bool showUncategorized;
   final int? collectionId;
+  final bool isSelectionMode; // <- NUEVO
+  final bool isSelected; // <- NUEVO
   final VoidCallback onTap;
   final VoidCallback onEdit;
   final VoidCallback onAction;
@@ -576,12 +721,16 @@ class _InventoryCardWidget extends StatelessWidget {
     required this.inventoryCard,
     required this.showUncategorized,
     this.collectionId,
+    required this.isSelectionMode, // <- NUEVO
+    required this.isSelected, // <- NUEVO
     required this.onTap,
     required this.onEdit,
     required this.onAction,
   });
 
   void _showOptions(BuildContext context) {
+    if (isSelectionMode) return; // No mostrar menú en modo selección
+
     showModalBottomSheet(
       context: context,
       builder: (context) => SafeArea(
@@ -593,7 +742,7 @@ class _InventoryCardWidget extends StatelessWidget {
               title: const Text('Ver detalles'),
               onTap: () {
                 Navigator.pop(context);
-                onTap();
+                // onTap ya navega a detalles
               },
             ),
             ListTile(
@@ -633,9 +782,10 @@ class _InventoryCardWidget extends StatelessWidget {
 
     return Card(
       clipBehavior: Clip.antiAlias,
+      color: isSelected ? Theme.of(context).colorScheme.primaryContainer : null,
       child: InkWell(
         onTap: onTap,
-        onLongPress: () => _showOptions(context),
+        onLongPress: isSelectionMode ? null : () => _showOptions(context),
         child: Stack(
           children: [
             Column(
@@ -700,6 +850,34 @@ class _InventoryCardWidget extends StatelessWidget {
                 ),
               ],
             ),
+
+            // Checkbox de selección
+            if (isSelectionMode)
+              Positioned(
+                top: 8,
+                left: 8,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.2),
+                        blurRadius: 4,
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    isSelected ? Icons.check_circle : Icons.circle_outlined,
+                    color: isSelected
+                        ? Theme.of(context).colorScheme.primary
+                        : Colors.grey,
+                    size: 28,
+                  ),
+                ),
+              ),
+
+            // Badge de cantidad
             if (inventoryCard.quantity > 1)
               Positioned(
                 top: 8,
