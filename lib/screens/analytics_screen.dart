@@ -1,6 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
+import 'package:tcgmasterdex/database/database_helper.dart';
+import 'package:tcgmasterdex/services/tcgdex_service.dart';
 import '../providers/inventory_provider.dart';
 import '../config/constants.dart';
 
@@ -94,6 +98,90 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
     }
   }
 
+  Future<void> _updateMissingRarities() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final provider = context.read<InventoryProvider>();
+      final service = TCGDexService();
+
+      int updated = 0;
+
+      for (var inventoryCard in provider.cards) {
+        // Solo actualizar si no tiene rareza o es "Unknown"
+        if (inventoryCard.cardData.rarity == null ||
+            inventoryCard.cardData.rarity == 'Unknown' ||
+            inventoryCard.cardData.rarity!.isEmpty) {
+
+          try {
+            print('🔍 Actualizando rareza: ${inventoryCard.cardData.name}');
+
+            final details = await service.getCardDetails(inventoryCard.cardData.id);
+
+            if (details != null && details['rarity'] != null) {
+              final updatedCardData = inventoryCard.cardData.toJson();
+              updatedCardData['rarity'] = details['rarity'];
+
+              await DatabaseHelper.instance.updateCard(
+                inventoryCard.cardData.id,
+                {'card_data': jsonEncode(updatedCardData)},
+              );
+
+              updated++;
+              print('✅ ${inventoryCard.cardData.name} -> ${details['rarity']}');
+            }
+          } catch (e) {
+            print('❌ Error actualizando ${inventoryCard.cardData.name}: $e');
+          }
+        }
+      }
+
+      print('🎯 Total rarezas actualizadas: $updated');
+
+      if (updated > 0) {
+        // Recargar inventario y analytics
+        await provider.loadCards();
+        await _loadAnalytics();
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('$updated rareza(s) actualizada(s)'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      } else {
+        if (mounted) {
+          setState(() {
+            _isLoading = false;
+          });
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Todas las rarezas están actualizadas'),
+              backgroundColor: Colors.blue,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      print('Error actualizando rarezas: $e');
+      if (mounted) {
+        setState(() => _isLoading = false);
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -102,7 +190,7 @@ class _AnalyticsScreenState extends State<AnalyticsScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
-            onPressed: _loadAnalytics,
+            onPressed: _isLoading ? null : _updateMissingRarities,
           ),
         ],
       ),
